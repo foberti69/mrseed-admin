@@ -1,0 +1,263 @@
+Aquí tenés la paleta de colores completa (con variables CSS listas para copiar y pegar) y la guía de estilo UI (Design System) definida específicamente para MrSeed.
+
+1. Paleta de Colores UI (Design Tokens)
+
+Diseñada a partir de los tonos de tu logotipo (Verde Bosque + Verde Brote), equilibrada con fondos claros tipo laboratorio botánico y acentos cálidos para sustratos y promociones.
+
+Colores de Marca y Acento
+
+
+Token CSS	Nombre Visual	HEX	RGB	Uso en la interfaz
+--color-primary	Verde Bosque Profundo	#184D38	24, 77, 56	Barra superior, botones principales (Comprar), títulos destacados.
+--color-primary-hover	Verde Selva Oscuro	#103627	16, 54, 39	Estado hover de botones principales y enlaces activos.
+--color-secondary	Verde Brote / Lima	#68B92E	104, 185, 46	Etiquetas de Stock disponible, badges INASE, iconos activos.
+--color-accent-earth	Terracota / Sustrato	#C86D3B	200, 109, 59	Categoría Tierras/Sustratos, etiquetas de Oferta / Descuento Efectivo.
+
+
+Fondos, Superficies y Bordes
+
+
+Token CSS	Nombre Visual	HEX	Uso en la interfaz
+--bg-main	Blanco Botánico	#F9FAF8	Fondo general de toda la página (evita el brillo agresivo del blanco puro).
+--bg-surface	Blanco Puro	#FFFFFF	Tarjetas de semillas/productos, mega-menús desplegables y modales.
+--bg-subtle	Gris Salvia Claro	#EEF2EE	Fondo de las tablas de Ficha Técnica, barras de progreso (Sativa/Índica) y filtros.
+--border-light	Borde Mineral	#DCE3DC	Líneas divisorias finas de tarjetas, inputs y filas de especificaciones.
+
+
+Tipografía y Estados
+
+
+Token CSS	Nombre Visual	HEX	Uso en la interfaz
+--text-primary	Carbón Orgánico	#1C2420	Títulos de semillas, nombres de bancos y textos principales.
+--text-secondary	Gris Pizarra	#5C6B63	Subtítulos, linajes genéticos, descripciones y etiquetas de tabla.
+--status-warning	Ámbar Resina	#E09F3E	Avisos de Últimas unidades o dificultad de cultivo Media/Avanzada.
+--status-danger	Rojo Alerta	#D64545	Sin stock / Agotado.
+
+
+2. Guía de Estilo UI (UI Design Style)
+
+El estilo visual de MrSeed se define como Clean Agro-Tech (Botánico Moderno & Técnico). Transmite precisión agronómica, legalidad y limpieza, diferenciándose de los sitios oscuros tradicionales.
+
+A. Tipografía (Google Fonts)
+
+• Títulos, Logos y Menús: Plus Jakarta Sans (Pesos: 600 SemiBold, 700 Bold, 800 ExtraBold).
+	• Por qué: Tiene curvas geométricas modernas que combinan con la tipografía del logo MrSeed y aporta autoridad en los nombres de los bancos.
+• Fichas Técnicas, Precios y Tablas: Inter (Pesos: 400 Regular, 500 Medium, 600 SemiBold) con números tabulares (font-variant-numeric: tabular-nums).
+	• Por qué: Permite que los porcentajes de THC (27%), semanas de floración (9-10 sem) y precios ($53.700) se lean alineados y sin fatiga visual.
+
+B. Formas, Bordes y Sombras
+
+• Geometría Orgánica Suave:
+	• Tarjetas de producto y contenedores de ficha técnica: border-radius: 16px.
+	• Botones, selectores de presentación (Blíster x4) e inputs: border-radius: 10px.
+	• Píldoras de terpenos, sabores y estado INASE: border-radius: 9999px (completamente redondeadas).
+• Elevación y Sombras (Depth):
+	• En reposo, las tarjetas usan un borde fino (1px solid #DCE3DC) sin sombra pesada.
+	• Al pasar el mouse (hover) o abrir el Mega-Menú de Bancos, se aplica una sombra difusa con tinte verde muy sutil: box-shadow: 0 12px 28px -6px rgba(24, 77, 56, 0.10).
+
+C. Componentes Clave de la Ficha Técnica (Visualización)
+
+Para que la ficha de cada planta sea rápida de escanear:
+1. Barra de Predominancia Genética: Una barra horizontal dividida en dos colores (Verde Bosque #184D38 para Sativa y Verde Brote #68B92E para Índica) mostrando visualmente el porcentaje (ej. 70% Sativa / 30% Índica).
+2. Chips de Perfil Organoléptico: Etiquetas pequeñas con fondo #EEF2EE, texto #184D38 e icono minimalista para cada sabor (Diésel, Cítrico, Tierra) y terpeno.
+3. Bloque de Doble Precio (Clave en Argentina):
+	• Precio de lista en texto secundario ($63.200).
+	• Precio con descuento por transferencia/efectivo destacado en Verde Bosque #184D38 grande + badge en Terracota #C86D3B (20% OFF Transferencia).
+
+3. Variables CSS Listas para Usar
+
+Si vas a maquetar la web en HTML/CSS, Tailwind o React, podés copiar este bloque directamente en tu hoja de estilos global:
+css
+:root {
+  /* Marca */
+  --color-primary: #184D38;
+  --color-primary-hover: #103627;
+  --color-secondary: #68B92E;
+  --color-accent-earth: #C86D3B;
+
+  /* Fondos y Superficies */
+  --bg-main: #F9FAF8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EEF2EE;
+  --border-light: #DCE3DC;
+
+  /* Textos */
+  --text-primary: #1C2420;
+  --text-secondary: #5C6B63;
+
+  /* Estados */
+  --status-warning: #E09F3E;
+  --status-danger: #D64545;
+
+  /* Estilos de UI */
+  --radius-card: 16px;
+  --radius-button: 10px;
+  --shadow-elevated: 0 12px 28px -6px rgba(24, 77, 56, 0.10);
+}
+Usa el código con precaución.
+Con el logo, el esquema de navegación, la base de datos y el sistema de diseño listos, decime cuál es el siguiente paso que querés dar:
+• Generar el código completo en HTML/CSS/JS (un prototipo funcional navegable con el menú desplegable de bancos y la ficha técnica)
+• Crear una vista previa visual (mockup) de la pantalla de inicio y de la ficha técnica aplicadas con esta paleta
+• Preparar la configuración de Tailwind CSS si vas a desarrollarlo en React / Next.js
+
+
+
+Aquí tenés la estructura de base de datos completa para MrSeed, diseñada para soportar tanto el catálogo técnico (menús desplegables de bancos nacionales/importados + fichas técnicas de plantas) como el e-commerce (venta de semillas por presentación, sustratos, fertilizantes y accesorios).
+Está dividida en 5 tablas relacionales (ideales para PostgreSQL, MySQL o Supabase) y acompañada de un ejemplo real en JSON para que veas cómo se conectan los datos.
+
+1. Diagrama de Relaciones (Esquema General)
+
+Mostrar el código
+Descargar diagrama en formato SVG
+
+2. Definición de Tablas
+
+
+Tabla 1: banks (Bancos de Semillas)
+
+Alimenta directamente los dos menús desplegables (Bancos Nacionales y Bancos Importados) y la cabecera de cada página de banco.
+
+Campo	Tipo de Dato	Descripción / Ejemplo
+id	UUID / INT (PK)	Identificador único del banco
+name	VARCHAR(100)	Ej: "BSF Seeds", "El Riqui Genetics"
+slug	VARCHAR(100)	URL amigable: "bsf-seeds", "el-riqui-genetics"
+origin_type	ENUM	'nacional' o 'importado' (Define en qué menú desplegable va)
+country	VARCHAR(50)	Ej: "Argentina", "España", "Países Bajos"
+inase_registered	BOOLEAN	true / false (Muestra insignia de criadero oficial)
+logo_url	TEXT	Ruta al logotipo del banco
+description	TEXT	Breve historia y especialidad del banco
+is_active	BOOLEAN	true para mostrar en el menú
+
+
+Tabla 2: products (Catálogo General de Venta)
+
+Unifica todos los productos de la tienda (semillas, sustratos, fertilizantes y accesorios) para que compartan carrito, buscador y facturación.
+
+Campo	Tipo de Dato	Descripción / Ejemplo
+id	UUID / INT (PK)	Identificador único del producto
+category	ENUM	'semillas', 'sustratos', 'fertilizantes', 'accesorios'
+subcategory	VARCHAR(80)	Ej: "Feminizadas", "Turba y Coco", "Floración", "Macetas"
+bank_id	INT (FK -> banks)	NULL si es tierra/fertilizante; ID del banco si es semilla
+brand	VARCHAR(100)	Marca comercial (ej: "Top Crop", "Cultivate", "BSF Seeds")
+name	VARCHAR(150)	Ej: "Gorilla Glue #4", "Sustrato Premium 50L"
+slug	VARCHAR(150)	URL única del producto
+main_image_url	TEXT	Foto principal (cogollo/blíster o bolsa de tierra)
+gallery_urls	JSON / ARRAY	Fotos adicionales
+short_description	TEXT	Resumen comercial corto
+is_featured	BOOLEAN	true si aparece en el carrusel de destacados de la Home
+
+
+Tabla 3: product_variants (Presentaciones, Precios y Stock)
+
+Permite que una misma semilla tenga distintos tamaños de blíster (x2, x4, x7) o un sustrato distintas bolsas (20L, 50L), cada uno con su precio y stock.
+
+Campo	Tipo de Dato	Descripción / Ejemplo
+id	UUID / INT (PK)	Identificador único de la variante
+product_id	INT (FK -> products)	Producto al que pertenece
+sku	VARCHAR(50)	Código interno: "BSF-GG4-X4"
+presentation	VARCHAR(50)	Ej: "Blíster x4", "Blíster x7", "Bolsa 50L", "250 ml"
+price_list	DECIMAL(10,2)	Precio de lista (tarjetas): 63200.00
+price_cash	DECIMAL(10,2)	Precio efectivo/transferencia: 50560.00
+stock	INT	Cantidad disponible en inventario
+
+
+Tabla 4: seeds_tech_sheets (Ficha Técnica de la Planta)
+
+Se vincula 1 a 1 con los productos de categoría 'semillas'. Contiene toda la información agronómica que se despliega al hacer clic en una variedad.
+
+Campo	Tipo de Dato	Descripción / Ejemplo
+product_id	INT (PK, FK)	Vinculado a products.id
+inase_code	VARCHAR(50)	Código/estado de registro oficial INASE
+lineage	VARCHAR(200)	Ej: "Chem's Sister x Sour Dubb x Chocolate Diesel"
+seed_type	ENUM	'fotoperiodica', 'autofloreciente', 'fast', 'regular', 'cbd'
+sativa_pct	INT	Porcentaje Sativa (ej: 70)
+indica_pct	INT	Porcentaje Índica (ej: 30)
+thc_min / thc_max	DECIMAL(4,1)	Ej: 24.0 a 27.0 (%)
+cbd_pct	DECIMAL(4,1)	Ej: 0.1 (%)
+flowering_weeks	VARCHAR(30)	Ej: "9-10 semanas" o "65 días ciclo completo"
+harvest_outdoor_sh	VARCHAR(50)	Cosecha Hemisferio Sur (Argentina): "Principios de Abril"
+yield_indoor	VARCHAR(50)	Ej: "500 - 600 g/m²"
+yield_outdoor	VARCHAR(50)	Ej: "1000 - 1200 g/planta"
+height_indoor	VARCHAR(30)	Ej: "1.00 - 1.30 m"
+height_outdoor	VARCHAR(30)	Ej: "2.00 - 2.50 m"
+terpenes	JSON / ARRAY	["Beta-cariofileno", "Mirceno", "Limoneno"]
+flavors	JSON / ARRAY	["Diésel", "Tierra", "Chocolate", "Pino"]
+effects	JSON	{"euforia": 90, "relajacion": 85, "creatividad": 70}
+grow_difficulty	ENUM	'facil', 'media', 'avanzada'
+recommended_pot_l	INT	Maceta sugerida (ej: 11 o 15 litros) para venta cruzada
+
+
+Tabla 5: supplies_tech_sheets (Ficha Técnica para Sustratos, Fertilizantes y Accesorios)
+
+Opcional pero muy útil para filtrar insumos de cultivo con precisión.
+
+Campo	Tipo de Dato	Descripción / Ejemplo
+product_id	INT (PK, FK)	Vinculado a products.id
+stage	ENUM	'enraizamiento', 'vegetativo', 'floracion', 'todo_ciclo'
+composition	TEXT	Ej: "Turba Sphagnum, perlita, humus de lombriz" o NPK "4-8-8"
+is_organic	BOOLEAN	true si es apto cultivo orgánico
+specs_json	JSON	Datos flexibles: {"ph": "6.2", "ec": "1.1", "volumen": "50L"}
+
+
+3. Ejemplo Real en Formato JSON (Listo para API / Frontend)
+
+Así viajaría la información desde tu base de datos hacia la página cuando un usuario entra a Bancos Importados > BSF Seeds > Gorilla Glue #4:
+json
+{
+  "bank": {
+    "id": 1,
+    "name": "BSF Seeds",
+    "slug": "bsf-seeds",
+    "origin_type": "importado",
+    "country": "España / EE.UU.",
+    "inase_registered": true
+  },
+  "product": {
+    "id": 104,
+    "category": "semillas",
+    "subcategory": "Feminizadas",
+    "name": "Gorilla Glue #4",
+    "slug": "gorilla-glue-4",
+    "variants": [
+      {
+        "sku": "BSF-GG4-X2",
+        "presentation": "Blíster x2",
+        "price_list": 33320,
+        "price_cash": 26650,
+        "stock": 12
+      },
+      {
+        "sku": "BSF-GG4-X4",
+        "presentation": "Blíster x4",
+        "price_list": 53700,
+        "price_cash": 42960,
+        "stock": 8
+      }
+    ],
+    "tech_sheet": {
+      "inase_status": "Registrada",
+      "lineage": "Chem's Sister x Sour Dubb x Chocolate Diesel",
+      "seed_type": "fotoperiodica",
+      "genetics_ratio": { "sativa": 70, "indica": 30 },
+      "cannabinoids": { "thc": "27%", "cbd": "< 0.1%" },
+      "cultivation": {
+        "flowering_time": "9 - 10 semanas",
+        "outdoor_harvest_south": "Principios de Abril",
+        "yield_indoor": "500 - 600 g/m²",
+        "yield_outdoor": "1000 - 1200 g/planta",
+        "difficulty": "Fácil / Media"
+      },
+      "organoleptic": {
+        "terpenes": ["Cariofileno", "Mirceno", "Limoneno"],
+        "flavors": ["Diésel", "Tierra", "Chocolate", "Limón"],
+        "effects": { "euforia": 90, "relajacion": 85 }
+      },
+      "cross_sell_tags": ["maceta-15l", "sustrato-liviano", "engorde-flora"]
+    }
+  }
+}
+Usa el código con precaución.
+Con esta estructura ya tenés la base lista para programar o importar en cualquier plataforma. Si querés, podemos seguir con:
+• El script SQL listo para ejecutar (en PostgreSQL / Supabase) y crear todas las tablas automáticamente
+• Una plantilla en CSV / Excel con estas columnas para que empieces a cargar los bancos nacionales e importados
+• El código del frontend (React / Next.js o HTML/JS) que lee este JSON y dibuja el menú desplegable y la ficha técnica

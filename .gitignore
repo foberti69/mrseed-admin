@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+web/dist/
+admin/dist/
+api/bin/
+*.exe
+
+# Local SQLite databases & env files
+api/data/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+.env.*.local
+
+# OS / Editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,52 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#184D38',
+        'primary-hover': '#103627',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DCE5DE',
+        'on-primary-container': '#002114',
+        secondary: '#68B92E',
+        'on-secondary': '#0A2000',
+        'secondary-container': '#CFFFA9',
+        'on-secondary-container': '#173800',
+        tertiary: '#C86D3B',
+        'on-tertiary': '#341100',
+        'tertiary-container': '#FFEDE6',
+        'on-tertiary-container': '#793101',
+        surface: '#F9FAF8',
+        'surface-card': '#FFFFFF',
+        'surface-sage': '#EEF2EE',
+        'on-surface': '#1C2420',
+        'on-surface-muted': '#5C6B63',
+        outline: '#C0C9C2',
+        'outline-subtle': '#DCE3DC',
+        warning: '#E09F3E',
+        error: '#D64545',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        sm: '6px',
+        DEFAULT: '10px',
+        md: '12px',
+        lg: '16px',
+        full: '9999px',
+      },
+      fontFamily: {
+        display: ['"Plus Jakarta Sans"', 'sans-serif'],
+        headline: ['"Plus Jakarta Sans"', 'sans-serif'],
+        title: ['"Plus Jakarta Sans"', 'sans-serif'],
+        body: ['"Inter"', 'sans-serif'],
+        label: ['"Inter"', 'sans-serif'],
+      },
+      boxShadow: {
+        botanical: '0 4px 20px -2px rgba(24, 77, 56, 0.06)',
+        elevated: '0 12px 28px -6px rgba(24, 77, 56, 0.10)',
+      },
+    },
+  },
+  plugins: [],
+};

@@ -1,0 +1,465 @@
+<!DOCTYPE html><html lang="es-AR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BSF Seeds — Catálogo Oficial | MrSeed Argentina</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#184D38',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#DCE5DE',
+        'on-primary-container': '#002114',
+        'secondary': '#68B92E',
+        'on-secondary': '#0A2000',
+        'secondary-container': '#CFFFA9',
+        'on-secondary-container': '#173800',
+        'tertiary': '#C86D3B',
+        'on-tertiary': '#341100',
+        'tertiary-container': '#FFEDE6',
+        'on-tertiary-container': '#793101',
+        'surface': '#F9FAF8',
+        'surface-card': '#FFFFFF',
+        'surface-sage': '#EEF2EE',
+        'on-surface': '#1C2420',
+        'on-surface-muted': '#404944',
+        'outline': '#C0C9C2',
+        'outline-subtle': '#DCE5DE',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Sticky Navbar & Main Navigation (Shell Parity) -->
+    <header class="sticky top-0 z-40 bg-surface-card border-b border-outline-subtle">
+      <div class="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between gap-6">
+        <a href="../home/MrSeedHome.html" class="flex items-center gap-2.5 shrink-0">
+          <span class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">spa</span>
+          </span>
+          <span class="font-headline text-headline-md text-on-surface tracking-tight" data-design-text-token="headline-md">MrSeed</span>
+        </a>
+
+        <div class="flex-1 max-w-xl hidden md:block">
+          <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="relative flex items-center w-full bg-surface-sage border border-outline-subtle rounded px-4 py-2 focus-within:border-primary focus-within:bg-surface-card transition-colors duration-state-change ease-state-change">
+            <input type="search" aria-label="Buscar genéticas, sustratos, fertilizantes" placeholder="Buscar genéticas, sustratos, fertilizantes..." class="w-full bg-transparent border-0 p-0 text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0">
+            <button type="submit" aria-label="Buscar" class="ml-2 text-primary hover:opacity-80 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">search</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mi cuenta" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-sage text-on-surface hover:bg-primary-container">
+            <span class="material-symbols-outlined text-[20px]">person</span>
+          </button>
+
+          <button type="button" aria-label="Carrito de compras con 2 artículos" class="relative inline-flex items-center justify-center w-10 h-10 rounded bg-surface-sage text-on-surface hover:bg-primary-container">
+            <span class="material-symbols-outlined text-[20px]">shopping_bag</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-full bg-primary text-on-primary tabular-nums">
+              <span class="text-label-sm" data-design-text-token="label-sm">2</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="border-t border-outline-subtle bg-surface-card">
+        <nav aria-label="Categorías principales" class="max-w-7xl mx-auto px-6">
+          <ul class="flex items-center gap-6 overflow-x-auto py-2.5">
+            <li>
+              <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-on-surface hover:bg-surface-sage font-label text-label-lg">
+                <span data-design-text-token="label-lg">Bancos Nacionales</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-sage text-primary font-label text-label-lg">
+                <span data-design-text-token="label-lg">Bancos Importados</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
+              </button>
+            </li>
+            <li>
+              <a href="#sustratos" class="inline-flex items-center px-3 py-1.5 rounded text-on-surface hover:bg-surface-sage font-label text-label-lg">
+                <span data-design-text-token="label-lg">Sustratos y Tierras</span>
+              </a>
+            </li>
+            <li>
+              <a href="#fertilizantes" class="inline-flex items-center px-3 py-1.5 rounded text-on-surface hover:bg-surface-sage font-label text-label-lg">
+                <span data-design-text-token="label-lg">Fertilizantes</span>
+              </a>
+            </li>
+            <li>
+              <a href="#accesorios" class="inline-flex items-center px-3 py-1.5 rounded text-on-surface hover:bg-surface-sage font-label text-label-lg">
+                <span data-design-text-token="label-lg">Accesorios e Indoor</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-8 flex flex-col gap-8">
+
+      <!-- Breadcrumb -->
+      <nav aria-label="Ruta de navegación" class="flex items-center gap-2 text-body-sm text-on-surface-muted">
+        <a href="../home/MrSeedHome.html" class="hover:text-primary" data-design-text-token="body-sm">Inicio</a>
+        <span aria-hidden="true">&gt;</span>
+        <a href="#bancos-importados" class="hover:text-primary" data-design-text-token="body-sm">Bancos Importados</a>
+        <span aria-hidden="true">&gt;</span>
+        <span class="text-on-surface font-medium" data-design-text-token="body-sm">BSF Seeds</span>
+      </nav>
+
+      <!-- Bank Header Card -->
+      <section aria-label="Información del banco BSF Seeds" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-card rounded-lg border border-outline-subtle p-6 lg:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="flex items-start gap-5">
+          <div class="w-16 h-16 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="font-display text-headline-md tracking-tight">BSF</span>
+          </div>
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">BSF Seeds</h1>
+              <span class="px-3 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label" data-design-text-token="label-md">España / EE.UU.</span>
+              <!-- COMPONENT: badge-success -->
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span>
+                <span class="text-label-md" data-design-text-token="label-md">Genéticas Registradas INASE</span>
+              </span>
+            </div>
+            <p class="text-body-md text-on-surface-muted max-w-2xl text-pretty" data-design-text-token="body-md">
+              Bigger, Stronger, Faster. Banco internacional especializado en cruces californianos y europeos de alta producción de resina, estabilidad genética y germinación certificada en Argentina.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-6 shrink-0 bg-surface-sage rounded-md px-5 py-3 tabular-nums">
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">24</span>
+            <span class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Genéticas</span>
+          </div>
+          <div class="w-px h-8 bg-outline-subtle"></div>
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">20% OFF</span>
+            <span class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Transferencia</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Horizontal Pill Filter Bar -->
+      <section aria-label="Filtros de catálogo" class="bg-surface-card rounded-lg border border-outline-subtle p-4 flex flex-wrap items-center gap-6">
+        <!-- Tipo -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-label-md text-on-surface-muted mr-1" data-design-text-token="label-md">Tipo:</span>
+          <button type="button" data-filter-group="type" aria-pressed="true" class="filter-pill px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md">Todas</button>
+          <button type="button" data-filter-group="type" aria-pressed="false" class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-sage text-on-surface font-label text-label-md hover:bg-primary-container">Feminizadas</button>
+          <button type="button" data-filter-group="type" aria-pressed="false" class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-sage text-on-surface font-label text-label-md hover:bg-primary-container">Autoflorecientes</button>
+          <button type="button" data-filter-group="type" aria-pressed="false" class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-sage text-on-surface font-label text-label-md hover:bg-primary-container">Fast Version</button>
+        </div>
+
+        <div class="hidden lg:block w-px h-6 bg-outline-subtle"></div>
+
+        <!-- THC Level -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-label-md text-on-surface-muted mr-1" data-design-text-token="label-md">THC:</span>
+          <button type="button" data-filter-group="thc" aria-pressed="false" class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-sage text-on-surface font-label text-label-md hover:bg-primary-container">+25% Alto</button>
+          <button type="button" data-filter-group="thc" aria-pressed="false" class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-sage text-on-surface font-label text-label-md hover:bg-primary-container">20-25%</button>
+          <button type="button" data-filter-group="thc" aria-pressed="false" class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-sage text-on-surface font-label text-label-md hover:bg-primary-container">CBD</button>
+        </div>
+
+        <div class="hidden lg:block w-px h-6 bg-outline-subtle"></div>
+
+        <!-- Flowering Time -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-label-md text-on-surface-muted mr-1" data-design-text-token="label-md">Floración:</span>
+          <button type="button" data-filter-group="flower" aria-pressed="false" class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-sage text-on-surface font-label text-label-md hover:bg-primary-container">&lt; 8 semanas</button>
+          <button type="button" data-filter-group="flower" aria-pressed="false" class="filter-pill px-3.5 py-1.5 rounded-full bg-surface-sage text-on-surface font-label text-label-md hover:bg-primary-container">8-10 semanas</button>
+        </div>
+      </section>
+
+      <!-- 4-Column Product Grid -->
+      <section aria-label="Listado de genéticas BSF Seeds" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+
+        <!-- Card 1: Gorilla Glue #4 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card rounded-lg border border-outline-subtle p-5 shadow-sm flex flex-col justify-between gap-4 h-full">
+          <div class="flex flex-col gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCQbmrA1v69xUN9ISJ2zvEMNnApaCDttIGmXBMaZSXNSspFf_PvoetKMvtF4EIfAutWCYrmq6874x-54aRJRF1tUjFthq1Oz8K7rSgWSkJ8EdCvjvRbOqm9jk4MTzJab1TchzMkG-KBHo12q-xZNQ-9pDMCbM8MxxOFoqdzCjFchNO-mtMkjQM4RhwBFj5lKczLJRQ4tVLQFfgnAC2ipr98mOnBRQkC2vkHSXFGyFRy2cSmyIj1CO3mVDjE-oo" alt="Gorilla Glue #4" class="w-full h-48 object-cover rounded-md">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label" data-design-text-token="label-sm">Feminizada</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-label-sm font-label" data-design-text-token="label-sm">20% OFF Transferencia</span>
+            </div>
+            <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Gorilla Glue #4</h2>
+
+            <!-- 3 Clean Icon Metrics -->
+            <div class="grid grid-cols-3 gap-1.5 bg-surface-sage rounded-md p-2.5 text-center tabular-nums">
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">science</span>
+                <span class="text-label-sm text-on-surface font-label">THC 27%</span>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">schedule</span>
+                <span class="text-label-sm text-on-surface font-label">9-10 sem</span>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">eco</span>
+                <span class="text-label-sm text-on-surface font-label">500-600 g/m²</span>
+              </div>
+            </div>
+
+            <!-- Pack Selector Pills -->
+            <div class="flex items-center gap-1.5" role="group" aria-label="Tamaño de blíster Gorilla Glue #4">
+              <button type="button" class="pack-pill flex-1 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label hover:bg-primary-container">x2</button>
+              <button type="button" aria-pressed="true" class="pack-pill flex-1 py-1 rounded-full bg-primary text-on-primary text-label-md font-label">x4</button>
+              <button type="button" class="pack-pill flex-1 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label hover:bg-primary-container">x7</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3 pt-3 border-t border-outline-subtle">
+            <div class="flex items-baseline justify-between tabular-nums">
+              <span class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">$53.700</span>
+              <span class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">ARS · Blíster x4</span>
+            </div>
+            <a href="../gorilla-glue-4/GorillaGlue4Ficha.html" class="w-full inline-flex items-center justify-center bg-primary text-on-primary px-4 py-2.5 rounded font-label text-label-lg hover:opacity-95">
+              <span data-design-text-token="label-lg">Ver Ficha Técnica</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- Card 2: Moby-D -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card rounded-lg border border-outline-subtle p-5 shadow-sm flex flex-col justify-between gap-4 h-full">
+          <div class="flex flex-col gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBxIahrv2RqKzAGHNHeb4qGc_pN2BMl1cl8i6ZxXaXNBkfa3rf7n5yeMsilhdUEOd9f8SUMJWSIIPEYWZzlh5gTnpgcB4ECqwrimg3KsEyMlMEReSOw77hs_4uRo6ZTxEggcNEO7UcwKsBJwNUmlp-_hPmeosMHzfOoCR6twret2FGT3psTqelMQa9YqSYmsxfmkBd33VaTfhHQbX-NmsqsMYRh1iyAOethd_gkJ5SRQfL94eY8Eg" alt="Moby-D" class="w-full h-48 object-cover rounded-md">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label" data-design-text-token="label-sm">Feminizada</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-label-sm font-label" data-design-text-token="label-sm">20% OFF Transferencia</span>
+            </div>
+            <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Moby-D</h2>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-surface-sage rounded-md p-2.5 text-center tabular-nums">
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">science</span>
+                <span class="text-label-sm text-on-surface font-label">THC 22%</span>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">schedule</span>
+                <span class="text-label-sm text-on-surface font-label">9-10 sem</span>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">eco</span>
+                <span class="text-label-sm text-on-surface font-label">600 g/m²</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5" role="group" aria-label="Tamaño de blíster Moby-D">
+              <button type="button" class="pack-pill flex-1 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label hover:bg-primary-container">x2</button>
+              <button type="button" aria-pressed="true" class="pack-pill flex-1 py-1 rounded-full bg-primary text-on-primary text-label-md font-label">x4</button>
+              <button type="button" class="pack-pill flex-1 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label hover:bg-primary-container">x7</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3 pt-3 border-t border-outline-subtle">
+            <div class="flex items-baseline justify-between tabular-nums">
+              <span class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">$53.700</span>
+              <span class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">ARS · Blíster x4</span>
+            </div>
+            <button type="button" class="w-full inline-flex items-center justify-center bg-primary text-on-primary px-4 py-2.5 rounded font-label text-label-lg hover:opacity-95">
+              <span data-design-text-token="label-lg">Ver Ficha Técnica</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Card 3: OG Kush -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card rounded-lg border border-outline-subtle p-5 shadow-sm flex flex-col justify-between gap-4 h-full">
+          <div class="flex flex-col gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCdbLX9zwpbKNJkvTyITj-924_hpQg48TaKFp9fw_mOIM9wb1nGaTgBgp3LMYhSFuxt9zFnmSapY2y-tYVqin9IAtHYa5o4I9o2nG1szI6EIfJHxOGm5mhDQlvH9sV7jUuDzhzdNYfeEZ7EFYAj7bExTKnjQ18ZDT8WQgKL7qn4GSEGqGI496M_Y2IrDgvwsEhsVEDh9XKfDwkI0gZwozryoFKDUZvS2Z4n5jREZq6xB3wF0IQJ2xH8" alt="OG Kush" class="w-full h-48 object-cover rounded-md">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label" data-design-text-token="label-sm">Fast Version</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-label-sm font-label" data-design-text-token="label-sm">20% OFF Transferencia</span>
+            </div>
+            <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">OG Kush</h2>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-surface-sage rounded-md p-2.5 text-center tabular-nums">
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">science</span>
+                <span class="text-label-sm text-on-surface font-label">THC 24%</span>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">schedule</span>
+                <span class="text-label-sm text-on-surface font-label">7-8 sem</span>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">eco</span>
+                <span class="text-label-sm text-on-surface font-label">450-550 g/m²</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5" role="group" aria-label="Tamaño de blíster OG Kush">
+              <button type="button" class="pack-pill flex-1 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label hover:bg-primary-container">x2</button>
+              <button type="button" aria-pressed="true" class="pack-pill flex-1 py-1 rounded-full bg-primary text-on-primary text-label-md font-label">x4</button>
+              <button type="button" class="pack-pill flex-1 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label hover:bg-primary-container">x7</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3 pt-3 border-t border-outline-subtle">
+            <div class="flex items-baseline justify-between tabular-nums">
+              <span class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">$49.900</span>
+              <span class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">ARS · Blíster x4</span>
+            </div>
+            <button type="button" class="w-full inline-flex items-center justify-center bg-primary text-on-primary px-4 py-2.5 rounded font-label text-label-lg hover:opacity-95">
+              <span data-design-text-token="label-lg">Ver Ficha Técnica</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Card 4: Super Lemon Haze -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card rounded-lg border border-outline-subtle p-5 shadow-sm flex flex-col justify-between gap-4 h-full">
+          <div class="flex flex-col gap-3">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBixJQn8u2-iMLEyIypzr4cYIk2EJXC1Uf2q_uV_MCEnmG8xFwyFc7PaIstRzS01omGc_Vblh-qKdij4r4o0bN0kHklsS94Gcp9t9Ckizubalc_bFqhWIVJQj7b5dbzPaID399BjfXezd64biT0z9VNJiDtf7pJhqlnubxxPDZSdcro1L5C2cayyEOQ9pU8u_ztO16gYSkN4QEFel0khSGgGZw-KGM5wiCS8bkQKVXzFnpLqan7ur8wt-tbcH6t4L2D" alt="Super Lemon Haze" class="w-full h-48 object-cover rounded-md">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-label" data-design-text-token="label-sm">Autofloreciente</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-label-sm font-label" data-design-text-token="label-sm">20% OFF Transferencia</span>
+            </div>
+            <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Super Lemon Haze</h2>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-surface-sage rounded-md p-2.5 text-center tabular-nums">
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">science</span>
+                <span class="text-label-sm text-on-surface font-label">THC 21%</span>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">schedule</span>
+                <span class="text-label-sm text-on-surface font-label">9 sem</span>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <span class="material-symbols-outlined text-primary text-[16px]" aria-hidden="true">eco</span>
+                <span class="text-label-sm text-on-surface font-label">500 g/m²</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5" role="group" aria-label="Tamaño de blíster Super Lemon Haze">
+              <button type="button" class="pack-pill flex-1 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label hover:bg-primary-container">x2</button>
+              <button type="button" aria-pressed="true" class="pack-pill flex-1 py-1 rounded-full bg-primary text-on-primary text-label-md font-label">x4</button>
+              <button type="button" class="pack-pill flex-1 py-1 rounded-full bg-surface-sage text-on-surface text-label-md font-label hover:bg-primary-container">x7</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3 pt-3 border-t border-outline-subtle">
+            <div class="flex items-baseline justify-between tabular-nums">
+              <span class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">$47.200</span>
+              <span class="text-body-sm text-on-surface-muted" data-design-text-token="body-sm">ARS · Blíster x4</span>
+            </div>
+            <button type="button" class="w-full inline-flex items-center justify-center bg-primary text-on-primary px-4 py-2.5 rounded font-label text-label-lg hover:opacity-95">
+              <span data-design-text-token="label-lg">Ver Ficha Técnica</span>
+            </button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-outline-subtle bg-surface-card mt-auto">
+      <div class="max-w-7xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-body-sm text-on-surface-muted">
+        <p data-design-text-token="body-sm">MrSeed Argentina · Genéticas registradas en INASE · Envíos discretos en 24/48 hs</p>
+        <p data-design-text-token="body-sm">Atención técnica: Lun a Sáb de 10 a 19 hs</p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.filter-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          const group = pill.getAttribute('data-filter-group');
+          document.querySelectorAll('.filter-pill[data-filter-group="' + group + '"]').forEach(function (el) {
+            el.setAttribute('aria-pressed', 'false');
+            el.classList.remove('bg-primary', 'text-on-primary');
+            el.classList.add('bg-surface-sage', 'text-on-surface');
+          });
+          pill.setAttribute('aria-pressed', 'true');
+          pill.classList.remove('bg-surface-sage', 'text-on-surface');
+          pill.classList.add('bg-primary', 'text-on-primary');
+        });
+      });
+
+      document.querySelectorAll('.pack-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          const parent = pill.parentElement;
+          parent.querySelectorAll('.pack-pill').forEach(function (el) {
+            el.setAttribute('aria-pressed', 'false');
+            el.classList.remove('bg-primary', 'text-on-primary');
+            el.classList.add('bg-surface-sage', 'text-on-surface');
+          });
+          pill.setAttribute('aria-pressed', 'true');
+          pill.classList.remove('bg-surface-sage', 'text-on-surface');
+          pill.classList.add('bg-primary', 'text-on-primary');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

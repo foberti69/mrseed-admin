@@ -1,0 +1,72 @@
+# Render Blueprint — deploys Go API + Web Storefront + Admin Panel together.
+# Push this repo to GitHub, then in Render: New -> Blueprint -> select repo.
+
+services:
+  # 1. Golang REST API (Web Service via Docker)
+  - type: web
+    name: mrseed-api
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_PATH
+        value: /data/mrseed.db
+      - key: ADMIN_EMAIL
+        value: admin@mrseed.com.ar
+      - key: ADMIN_PASSWORD
+        value: mrseed2026
+      - key: ADMIN_TOKEN
+        generateValue: true
+    # Optional: uncomment on Starter+ plan to persist SQLite across deploys
+    # disk:
+    #   name: mrseed-data
+    #   mountPath: /data
+    #   sizeGB: 1
+
+  # 2. Storefront Web App (Static Site)
+  - type: web
+    name: mrseed-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: mrseed-api
+          property: host
+      - key: VITE_ADMIN_URL
+        fromService:
+          type: web
+          name: mrseed-admin
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+  # 3. Admin Panel (Static Site)
+  - type: web
+    name: mrseed-admin
+    runtime: static
+    rootDir: admin
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: mrseed-api
+          property: host
+      - key: VITE_WEB_URL
+        fromService:
+          type: web
+          name: mrseed-web
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
