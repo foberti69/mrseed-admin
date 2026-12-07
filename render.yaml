@@ -13,6 +13,12 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false # Paste your Supabase PostgreSQL Connection String (Transaction or Session Pooler)
+      - key: SUPABASE_URL
+        sync: false # e.g. https://<project-ref>.supabase.co (for Supabase Storage image uploads)
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false # Supabase Service Role key (Project Settings -> API)
+      - key: SUPABASE_STORAGE_BUCKET
+        value: mrseed-media
       - key: ADMIN_EMAIL
         value: admin@mrseed.com.ar
       - key: ADMIN_PASSWORD
