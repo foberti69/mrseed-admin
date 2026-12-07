@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Marca */
+  --color-primary: #184D38;
+  --color-primary-hover: #103627;
+  --color-secondary: #68B92E;
+  --color-accent-earth: #C86D3B;
+
+  /* Fondos y Superficies */
+  --bg-main: #F9FAF8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EEF2EE;
+  --border-light: #DCE3DC;
+
+  /* Textos */
+  --text-primary: #1C2420;
+  --text-secondary: #5C6B63;
+
+  /* Estados */
+  --status-warning: #E09F3E;
+  --status-danger: #D64545;
+
+  /* Estilos de UI */
+  --radius-card: 16px;
+  --radius-button: 10px;
+  --shadow-elevated: 0 12px 28px -6px rgba(24, 77, 56, 0.10);
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+/* Modern Web Guidance: Native Modal Dialog scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(28, 36, 32, 0.48);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
