@@ -11,13 +11,6 @@ import (
 	"mrseed/api/internal/models"
 )
 
-func boolToInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}
-
 func slugify(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	repl := strings.NewReplacer(
@@ -45,17 +38,13 @@ func (s *Store) CreateBank(b *models.Bank) error {
 	if b.Slug == "" {
 		b.Slug = slugify(b.Name)
 	}
-	res, err := s.DB.Exec(`
+	return s.DB.QueryRow(`
 		INSERT INTO banks (name, slug, origin_type, country, inase_registered, logo_url, description, tagline, is_active)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		b.Name, b.Slug, b.OriginType, b.Country, boolToInt(b.InaseRegistered),
-		b.LogoURL, b.Description, b.Tagline, boolToInt(b.IsActive),
-	)
-	if err != nil {
-		return err
-	}
-	b.ID, _ = res.LastInsertId()
-	return nil
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		RETURNING id`,
+		b.Name, b.Slug, b.OriginType, b.Country, b.InaseRegistered,
+		b.LogoURL, b.Description, b.Tagline, b.IsActive,
+	).Scan(&b.ID)
 }
 
 func (s *Store) UpdateBank(b *models.Bank) error {
@@ -64,11 +53,11 @@ func (s *Store) UpdateBank(b *models.Bank) error {
 	}
 	res, err := s.DB.Exec(`
 		UPDATE banks
-		SET name = ?, slug = ?, origin_type = ?, country = ?, inase_registered = ?,
-		    logo_url = ?, description = ?, tagline = ?, is_active = ?
-		WHERE id = ?`,
-		b.Name, b.Slug, b.OriginType, b.Country, boolToInt(b.InaseRegistered),
-		b.LogoURL, b.Description, b.Tagline, boolToInt(b.IsActive), b.ID,
+		SET name = $1, slug = $2, origin_type = $3, country = $4, inase_registered = $5,
+		    logo_url = $6, description = $7, tagline = $8, is_active = $9
+		WHERE id = $10`,
+		b.Name, b.Slug, b.OriginType, b.Country, b.InaseRegistered,
+		b.LogoURL, b.Description, b.Tagline, b.IsActive, b.ID,
 	)
 	if err != nil {
 		return err
@@ -81,7 +70,7 @@ func (s *Store) UpdateBank(b *models.Bank) error {
 }
 
 func (s *Store) DeleteBank(id int64) error {
-	res, err := s.DB.Exec(`DELETE FROM banks WHERE id = ?`, id)
+	res, err := s.DB.Exec(`DELETE FROM banks WHERE id = $1`, id)
 	if err != nil {
 		return err
 	}
@@ -114,16 +103,14 @@ func (s *Store) CreateProduct(p *models.Product) error {
 		bankID = *p.BankID
 	}
 
-	res, err := tx.Exec(`
+	if err := tx.QueryRow(`
 		INSERT INTO products (category, subcategory, bank_id, brand, name, slug, main_image_url, gallery_urls, short_description, is_featured)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		p.Category, p.Subcategory, bankID, p.Brand, p.Name, p.Slug, p.MainImageURL, string(galJSON), p.ShortDescription, boolToInt(p.IsFeatured),
-	)
-	if err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)
+		RETURNING id`,
+		p.Category, p.Subcategory, bankID, p.Brand, p.Name, p.Slug, p.MainImageURL, string(galJSON), p.ShortDescription, p.IsFeatured,
+	).Scan(&p.ID); err != nil {
 		return err
 	}
-	pid, _ := res.LastInsertId()
-	p.ID = pid
 
 	if err := upsertVariantsAndSheets(tx, p); err != nil {
 		return err
@@ -153,11 +140,11 @@ func (s *Store) UpdateProduct(p *models.Product) error {
 
 	res, err := tx.Exec(`
 		UPDATE products
-		SET category = ?, subcategory = ?, bank_id = ?, brand = ?, name = ?, slug = ?,
-		    main_image_url = ?, gallery_urls = ?, short_description = ?, is_featured = ?
-		WHERE id = ?`,
+		SET category = $1, subcategory = $2, bank_id = $3, brand = $4, name = $5, slug = $6,
+		    main_image_url = $7, gallery_urls = $8::jsonb, short_description = $9, is_featured = $10
+		WHERE id = $11`,
 		p.Category, p.Subcategory, bankID, p.Brand, p.Name, p.Slug,
-		p.MainImageURL, string(galJSON), p.ShortDescription, boolToInt(p.IsFeatured), p.ID,
+		p.MainImageURL, string(galJSON), p.ShortDescription, p.IsFeatured, p.ID,
 	)
 	if err != nil {
 		return err
@@ -167,14 +154,13 @@ func (s *Store) UpdateProduct(p *models.Product) error {
 		return sql.ErrNoRows
 	}
 
-	// Replace variants and tech sheets cleanly
-	if _, err := tx.Exec(`DELETE FROM product_variants WHERE product_id = ?`, p.ID); err != nil {
+	if _, err := tx.Exec(`DELETE FROM product_variants WHERE product_id = $1`, p.ID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM seeds_tech_sheets WHERE product_id = ?`, p.ID); err != nil {
+	if _, err := tx.Exec(`DELETE FROM seeds_tech_sheets WHERE product_id = $1`, p.ID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`DELETE FROM supplies_tech_sheets WHERE product_id = ?`, p.ID); err != nil {
+	if _, err := tx.Exec(`DELETE FROM supplies_tech_sheets WHERE product_id = $1`, p.ID); err != nil {
 		return err
 	}
 
@@ -191,15 +177,14 @@ func upsertVariantsAndSheets(tx *sql.Tx, p *models.Product) error {
 		if v.PriceCash <= 0 && v.PriceList > 0 {
 			v.PriceCash = v.PriceList * 0.8
 		}
-		res, err := tx.Exec(`
+		if err := tx.QueryRow(`
 			INSERT INTO product_variants (product_id, sku, presentation, price_list, price_cash, stock)
-			VALUES (?, ?, ?, ?, ?, ?)`,
+			VALUES ($1, $2, $3, $4, $5, $6)
+			RETURNING id`,
 			p.ID, v.SKU, v.Presentation, v.PriceList, v.PriceCash, v.Stock,
-		)
-		if err != nil {
+		).Scan(&v.ID); err != nil {
 			return fmt.Errorf("variant %s: %w", v.SKU, err)
 		}
-		v.ID, _ = res.LastInsertId()
 	}
 
 	if p.Category == "semillas" && p.TechSheet != nil {
@@ -232,7 +217,7 @@ func upsertVariantsAndSheets(tx *sql.Tx, p *models.Product) error {
 				thc_min, thc_max, cbd_pct, flowering_weeks, harvest_outdoor_sh,
 				yield_indoor, yield_outdoor, height_indoor, height_outdoor,
 				terpenes, flavors, effects, grow_difficulty, recommended_pot_l, cross_sell_tags
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18::jsonb, $19, $20, $21::jsonb)`,
 			p.ID, st.InaseCode, st.Lineage, st.SeedType, st.SativaPct, st.IndicaPct,
 			st.THCMin, st.THCMax, st.CBDPct, st.FloweringWeeks, st.HarvestOutdoorSH,
 			st.YieldIndoor, st.YieldOutdoor, st.HeightIndoor, st.HeightOutdoor,
@@ -252,8 +237,8 @@ func upsertVariantsAndSheets(tx *sql.Tx, p *models.Product) error {
 		spJSON, _ := json.Marshal(sp.Specs)
 		_, err := tx.Exec(`
 			INSERT INTO supplies_tech_sheets (product_id, stage, composition, is_organic, specs_json)
-			VALUES (?, ?, ?, ?, ?)`,
-			p.ID, sp.Stage, sp.Composition, boolToInt(sp.IsOrganic), string(spJSON),
+			VALUES ($1, $2, $3, $4, $5::jsonb)`,
+			p.ID, sp.Stage, sp.Composition, sp.IsOrganic, string(spJSON),
 		)
 		if err != nil {
 			return err
@@ -263,7 +248,7 @@ func upsertVariantsAndSheets(tx *sql.Tx, p *models.Product) error {
 }
 
 func (s *Store) DeleteProduct(id int64) error {
-	res, err := s.DB.Exec(`DELETE FROM products WHERE id = ?`, id)
+	res, err := s.DB.Exec(`DELETE FROM products WHERE id = $1`, id)
 	if err != nil {
 		return err
 	}
@@ -276,7 +261,7 @@ func (s *Store) DeleteProduct(id int64) error {
 
 func (s *Store) UpdateVariantStockAndPrice(id int64, priceList, priceCash float64, stock int) error {
 	res, err := s.DB.Exec(`
-		UPDATE product_variants SET price_list = ?, price_cash = ?, stock = ? WHERE id = ?`,
+		UPDATE product_variants SET price_list = $1, price_cash = $2, stock = $3 WHERE id = $4`,
 		priceList, priceCash, stock, id,
 	)
 	if err != nil {
@@ -347,7 +332,8 @@ func (s *Store) CreateOrder(req models.CreateOrderRequest) (*models.Order, error
 			SELECT pv.product_id, p.name, pv.presentation, pv.sku, pv.price_list, pv.price_cash, pv.stock
 			FROM product_variants pv
 			JOIN products p ON p.id = pv.product_id
-			WHERE pv.id = ?`, it.VariantID).Scan(&pid, &pname, &pres, &sku, &priceList, &priceCash, &stock)
+			WHERE pv.id = $1
+			FOR UPDATE OF pv`, it.VariantID).Scan(&pid, &pname, &pres, &sku, &priceList, &priceCash, &stock)
 		if err != nil {
 			return nil, fmt.Errorf("variante %d no encontrada", it.VariantID)
 		}
@@ -355,7 +341,7 @@ func (s *Store) CreateOrder(req models.CreateOrderRequest) (*models.Order, error
 			return nil, fmt.Errorf("%w para %s (%s): disponible %d", ErrInsufficientStock, pname, pres, stock)
 		}
 
-		if _, err := tx.Exec(`UPDATE product_variants SET stock = stock - ? WHERE id = ?`, it.Quantity, it.VariantID); err != nil {
+		if _, err := tx.Exec(`UPDATE product_variants SET stock = stock - $1 WHERE id = $2`, it.Quantity, it.VariantID); err != nil {
 			return nil, err
 		}
 
@@ -387,30 +373,30 @@ func (s *Store) CreateOrder(req models.CreateOrderRequest) (*models.Order, error
 	}
 	orderNum := fmt.Sprintf("MRS-%d-%04d", time.Now().Year(), time.Now().Unix()%10000)
 
-	res, err := tx.Exec(`
+	var oid int64
+	var createdAt time.Time
+	if err := tx.QueryRow(`
 		INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, shipping_address, city, province, payment_method, status, subtotal_list, total_paid, discount_amount, notes)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?, ?, ?)`,
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pendiente', $9, $10, $11, $12)
+		RETURNING id, created_at`,
 		orderNum, req.CustomerName, req.CustomerEmail, req.CustomerPhone,
 		req.ShippingAddr, req.City, req.Province, req.PaymentMethod,
 		subtotalList, totalPaid, discount, req.Notes,
-	)
-	if err != nil {
+	).Scan(&oid, &createdAt); err != nil {
 		return nil, err
 	}
-	oid, _ := res.LastInsertId()
 
 	for i := range items {
 		items[i].OrderID = oid
-		ires, err := tx.Exec(`
+		if err := tx.QueryRow(`
 			INSERT INTO order_items (order_id, product_id, variant_id, product_name, presentation, sku, quantity, unit_price)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			RETURNING id`,
 			oid, items[i].ProductID, items[i].VariantID, items[i].ProductName,
 			items[i].Presentation, items[i].SKU, items[i].Quantity, items[i].UnitPrice,
-		)
-		if err != nil {
+		).Scan(&items[i].ID); err != nil {
 			return nil, err
 		}
-		items[i].ID, _ = ires.LastInsertId()
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -432,7 +418,7 @@ func (s *Store) CreateOrder(req models.CreateOrderRequest) (*models.Order, error
 		TotalPaid:     totalPaid,
 		DiscountAmt:   discount,
 		Notes:         req.Notes,
-		CreatedAt:     time.Now(),
+		CreatedAt:     createdAt,
 		Items:         items,
 	}, nil
 }
@@ -451,17 +437,12 @@ func (s *Store) ListOrders() ([]models.Order, error) {
 	orders := []models.Order{}
 	for rows.Next() {
 		var o models.Order
-		var createdStr string
 		if err := rows.Scan(
 			&o.ID, &o.OrderNumber, &o.CustomerName, &o.CustomerEmail, &o.CustomerPhone,
 			&o.ShippingAddr, &o.City, &o.Province, &o.PaymentMethod, &o.Status,
-			&o.SubtotalList, &o.TotalPaid, &o.DiscountAmt, &o.Notes, &createdStr,
+			&o.SubtotalList, &o.TotalPaid, &o.DiscountAmt, &o.Notes, &o.CreatedAt,
 		); err != nil {
 			return nil, err
-		}
-		o.CreatedAt, _ = time.Parse("2006-01-02 15:04:05", createdStr)
-		if o.CreatedAt.IsZero() {
-			o.CreatedAt, _ = time.Parse(time.RFC3339, createdStr)
 		}
 		o.Items = []models.OrderItem{}
 		orders = append(orders, o)
@@ -473,7 +454,7 @@ func (s *Store) ListOrders() ([]models.Order, error) {
 	for i := range orders {
 		iRows, err := s.DB.Query(`
 			SELECT id, order_id, product_id, variant_id, product_name, presentation, sku, quantity, unit_price
-			FROM order_items WHERE order_id = ?`, orders[i].ID)
+			FROM order_items WHERE order_id = $1`, orders[i].ID)
 		if err != nil {
 			return nil, err
 		}
@@ -495,7 +476,7 @@ func (s *Store) UpdateOrderStatus(id int64, status string) error {
 	if !valid[status] {
 		return errors.New("estado inválido")
 	}
-	res, err := s.DB.Exec(`UPDATE orders SET status = ? WHERE id = ?`, status, id)
+	res, err := s.DB.Exec(`UPDATE orders SET status = $1 WHERE id = $2`, status, id)
 	if err != nil {
 		return err
 	}
@@ -509,7 +490,7 @@ func (s *Store) UpdateOrderStatus(id int64, status string) error {
 func (s *Store) GetAdminStats() (*models.AdminStats, error) {
 	var st models.AdminStats
 	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM banks`).Scan(&st.TotalBanks)
-	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM banks WHERE is_active = 1`).Scan(&st.ActiveBanks)
+	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM banks WHERE is_active = TRUE`).Scan(&st.ActiveBanks)
 	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM products`).Scan(&st.TotalProducts)
 	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM products WHERE category = 'semillas'`).Scan(&st.TotalSeeds)
 	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM products WHERE category != 'semillas'`).Scan(&st.TotalSupplies)

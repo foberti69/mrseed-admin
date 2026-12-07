@@ -1,4 +1,4 @@
-# Stage 1: Build pure-Go binary (CGO_ENABLED=0 works with modernc.org/sqlite)
+# Stage 1: Build static Go binary with pgx/v5 PostgreSQL driver
 FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
@@ -12,8 +12,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o
 FROM alpine:3.21
 
 RUN apk add --no-cache ca-certificates tzdata && \
-    adduser -D -u 10001 mrseed && \
-    mkdir -p /data && chown mrseed:mrseed /data
+    adduser -D -u 10001 mrseed
 
 WORKDIR /app
 COPY --from=builder /mrseed-api /app/mrseed-api
@@ -21,7 +20,6 @@ COPY --from=builder /mrseed-api /app/mrseed-api
 USER mrseed
 
 ENV PORT=8080
-ENV DB_PATH=/data/mrseed.db
 EXPOSE 8080
 
 CMD ["/app/mrseed-api"]

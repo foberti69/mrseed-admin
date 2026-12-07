@@ -20,14 +20,18 @@ func envOr(key, fallback string) string {
 
 func main() {
 	port := envOr("PORT", "8080")
-	dbPath := envOr("DB_PATH", "./data/mrseed.db")
+	databaseURL := os.Getenv("DATABASE_URL")
 	adminEmail := envOr("ADMIN_EMAIL", "admin@mrseed.com.ar")
 	adminPass := envOr("ADMIN_PASSWORD", "mrseed2026")
 	adminToken := envOr("ADMIN_TOKEN", "mrseed-admin-dev-token")
 
-	store, err := db.Open(dbPath)
+	if databaseURL == "" {
+		log.Fatal("DATABASE_URL is not set. Set your Supabase PostgreSQL connection string (e.g. postgresql://postgres.[ref]:[pass]@aws-0-...pooler.supabase.com:6543/postgres?sslmode=require)")
+	}
+
+	store, err := db.Open(databaseURL)
 	if err != nil {
-		log.Fatalf("error initializing database: %v", err)
+		log.Fatalf("error initializing PostgreSQL database: %v", err)
 	}
 	defer func() { _ = store.Close() }()
 
@@ -79,8 +83,7 @@ func main() {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	log.Printf("MrSeed Go API escuchando en http://localhost:%s (DB: %s)", port, dbPath)
-	log.Printf("Admin login: %s / %s", adminEmail, adminPass)
+	log.Printf("MrSeed Go API (PostgreSQL / Supabase) escuchando en http://localhost:%s", port)
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("server error: %v", err)
 	}

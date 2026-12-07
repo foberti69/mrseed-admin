@@ -1,16 +1,17 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
+	"time"
 
 	"mrseed/api/internal/models"
 
-	_ "modernc.org/sqlite"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 //go:embed schema.sql
@@ -20,21 +21,33 @@ type Store struct {
 	DB *sql.DB
 }
 
-func Open(dbPath string) (*Store, error) {
-	if dir := filepath.Dir(dbPath); dir != "" && dir != "." {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return nil, fmt.Errorf("create db dir: %w", err)
-		}
+func Open(databaseURL string) (*Store, error) {
+	if databaseURL == "" {
+		return nil, fmt.Errorf("DATABASE_URL is required (Supabase PostgreSQL connection string)")
 	}
 
-	dsn := fmt.Sprintf("file:%s?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)", dbPath)
-	sqlDB, err := sql.Open("sqlite", dsn)
+	cfg, err := pgx.ParseConfig(databaseURL)
 	if err != nil {
-		return nil, fmt.Errorf("open sqlite: %w", err)
+		return nil, fmt.Errorf("parse DATABASE_URL: %w", err)
 	}
-	sqlDB.SetMaxOpenConns(1) // SQLite single-writer safety
+	// Simple protocol ensures compatibility with Supabase PgBouncer Transaction Pooler (port 6543)
+	// as well as Direct / Session connections (port 5432).
+	cfg.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 
-	if _, err := sqlDB.Exec(schemaSQL); err != nil {
+	sqlDB := stdlib.OpenDB(*cfg)
+	sqlDB.SetMaxOpenConns(10)
+	sqlDB.SetMaxIdleConns(5)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	if err := sqlDB.PingContext(ctx); err != nil {
+		_ = sqlDB.Close()
+		return nil, fmt.Errorf("ping postgres: %w", err)
+	}
+
+	if _, err := sqlDB.ExecContext(ctx, schemaSQL); err != nil {
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
@@ -59,12 +72,14 @@ func (s *Store) ListBanks(originType string, onlyActive bool) ([]models.Bank, er
 		FROM banks b
 		WHERE 1=1`
 	var args []any
+	argIdx := 1
 	if originType != "" {
-		query += ` AND b.origin_type = ?`
+		query += fmt.Sprintf(` AND b.origin_type = $%d`, argIdx)
 		args = append(args, originType)
+		argIdx++
 	}
 	if onlyActive {
-		query += ` AND b.is_active = 1`
+		query += ` AND b.is_active = TRUE`
 	}
 	query += ` ORDER BY b.origin_type ASC, b.name ASC`
 
@@ -77,15 +92,12 @@ func (s *Store) ListBanks(originType string, onlyActive bool) ([]models.Bank, er
 	banks := []models.Bank{}
 	for rows.Next() {
 		var b models.Bank
-		var inase, active int
 		if err := rows.Scan(
-			&b.ID, &b.Name, &b.Slug, &b.OriginType, &b.Country, &inase,
-			&b.LogoURL, &b.Description, &b.Tagline, &active, &b.ProductCount,
+			&b.ID, &b.Name, &b.Slug, &b.OriginType, &b.Country, &b.InaseRegistered,
+			&b.LogoURL, &b.Description, &b.Tagline, &b.IsActive, &b.ProductCount,
 		); err != nil {
 			return nil, err
 		}
-		b.InaseRegistered = inase == 1
-		b.IsActive = active == 1
 		banks = append(banks, b)
 	}
 	return banks, rows.Err()
@@ -93,14 +105,13 @@ func (s *Store) ListBanks(originType string, onlyActive bool) ([]models.Bank, er
 
 func (s *Store) GetBankBySlug(slug string) (*models.Bank, error) {
 	var b models.Bank
-	var inase, active int
 	err := s.DB.QueryRow(`
 		SELECT b.id, b.name, b.slug, b.origin_type, b.country, b.inase_registered,
 		       b.logo_url, b.description, b.tagline, b.is_active,
 		       (SELECT COUNT(*) FROM products p WHERE p.bank_id = b.id) AS product_count
-		FROM banks b WHERE b.slug = ?`, slug).Scan(
-		&b.ID, &b.Name, &b.Slug, &b.OriginType, &b.Country, &inase,
-		&b.LogoURL, &b.Description, &b.Tagline, &active, &b.ProductCount,
+		FROM banks b WHERE b.slug = $1`, slug).Scan(
+		&b.ID, &b.Name, &b.Slug, &b.OriginType, &b.Country, &b.InaseRegistered,
+		&b.LogoURL, &b.Description, &b.Tagline, &b.IsActive, &b.ProductCount,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -108,21 +119,18 @@ func (s *Store) GetBankBySlug(slug string) (*models.Bank, error) {
 	if err != nil {
 		return nil, err
 	}
-	b.InaseRegistered = inase == 1
-	b.IsActive = active == 1
 	return &b, nil
 }
 
 func (s *Store) GetBankByID(id int64) (*models.Bank, error) {
 	var b models.Bank
-	var inase, active int
 	err := s.DB.QueryRow(`
 		SELECT b.id, b.name, b.slug, b.origin_type, b.country, b.inase_registered,
 		       b.logo_url, b.description, b.tagline, b.is_active,
 		       (SELECT COUNT(*) FROM products p WHERE p.bank_id = b.id) AS product_count
-		FROM banks b WHERE b.id = ?`, id).Scan(
-		&b.ID, &b.Name, &b.Slug, &b.OriginType, &b.Country, &inase,
-		&b.LogoURL, &b.Description, &b.Tagline, &active, &b.ProductCount,
+		FROM banks b WHERE b.id = $1`, id).Scan(
+		&b.ID, &b.Name, &b.Slug, &b.OriginType, &b.Country, &b.InaseRegistered,
+		&b.LogoURL, &b.Description, &b.Tagline, &b.IsActive, &b.ProductCount,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -130,8 +138,6 @@ func (s *Store) GetBankByID(id int64) (*models.Bank, error) {
 	if err != nil {
 		return nil, err
 	}
-	b.InaseRegistered = inase == 1
-	b.IsActive = active == 1
 	return &b, nil
 }
 
@@ -149,28 +155,33 @@ type ProductFilter struct {
 func (s *Store) ListProducts(f ProductFilter) ([]models.Product, error) {
 	q := `
 		SELECT p.id, p.category, p.subcategory, p.bank_id, COALESCE(b.name, ''), COALESCE(b.slug, ''),
-		       p.brand, p.name, p.slug, p.main_image_url, p.gallery_urls, p.short_description, p.is_featured
+		       p.brand, p.name, p.slug, p.main_image_url, p.gallery_urls::text, p.short_description, p.is_featured
 		FROM products p
 		LEFT JOIN banks b ON b.id = p.bank_id
 		LEFT JOIN seeds_tech_sheets st ON st.product_id = p.id
 		WHERE 1=1`
 	var args []any
+	argIdx := 1
 
 	if f.Category != "" {
-		q += ` AND p.category = ?`
+		q += fmt.Sprintf(` AND p.category = $%d`, argIdx)
 		args = append(args, f.Category)
+		argIdx++
 	}
 	if f.BankSlug != "" {
-		q += ` AND b.slug = ?`
+		q += fmt.Sprintf(` AND b.slug = $%d`, argIdx)
 		args = append(args, f.BankSlug)
+		argIdx++
 	}
 	if f.OriginType != "" {
-		q += ` AND b.origin_type = ?`
+		q += fmt.Sprintf(` AND b.origin_type = $%d`, argIdx)
 		args = append(args, f.OriginType)
+		argIdx++
 	}
 	if f.SeedType != "" {
-		q += ` AND st.seed_type = ?`
+		q += fmt.Sprintf(` AND st.seed_type = $%d`, argIdx)
 		args = append(args, f.SeedType)
+		argIdx++
 	}
 	switch f.THCFilter {
 	case "high":
@@ -182,17 +193,21 @@ func (s *Store) ListProducts(f ProductFilter) ([]models.Product, error) {
 	}
 	switch f.Flower {
 	case "fast":
-		q += ` AND (st.flowering_weeks LIKE '%6%' OR st.flowering_weeks LIKE '%7%' OR st.seed_type = 'fast')`
+		q += ` AND (st.flowering_weeks ILIKE '%6%' OR st.flowering_weeks ILIKE '%7%' OR st.seed_type = 'fast')`
 	case "standard":
-		q += ` AND (st.flowering_weeks LIKE '%8%' OR st.flowering_weeks LIKE '%9%' OR st.flowering_weeks LIKE '%10%')`
+		q += ` AND (st.flowering_weeks ILIKE '%8%' OR st.flowering_weeks ILIKE '%9%' OR st.flowering_weeks ILIKE '%10%')`
 	}
 	if f.Featured {
-		q += ` AND p.is_featured = 1`
+		q += ` AND p.is_featured = TRUE`
 	}
 	if f.Query != "" {
 		like := "%" + f.Query + "%"
-		q += ` AND (p.name LIKE ? OR p.brand LIKE ? OR p.subcategory LIKE ? OR p.short_description LIKE ? OR COALESCE(b.name,'') LIKE ? OR COALESCE(st.lineage,'') LIKE ?)`
-		args = append(args, like, like, like, like, like, like)
+		q += fmt.Sprintf(
+			` AND (p.name ILIKE $%d OR p.brand ILIKE $%d OR p.subcategory ILIKE $%d OR p.short_description ILIKE $%d OR COALESCE(b.name,'') ILIKE $%d OR COALESCE(st.lineage,'') ILIKE $%d)`,
+			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx,
+		)
+		args = append(args, like)
+		argIdx++
 	}
 	q += ` ORDER BY p.is_featured DESC, p.id ASC`
 
@@ -207,10 +222,9 @@ func (s *Store) ListProducts(f ProductFilter) ([]models.Product, error) {
 		var p models.Product
 		var bankID sql.NullInt64
 		var galleryJSON string
-		var featured int
 		if err := rows.Scan(
 			&p.ID, &p.Category, &p.Subcategory, &bankID, &p.BankName, &p.BankSlug,
-			&p.Brand, &p.Name, &p.Slug, &p.MainImageURL, &galleryJSON, &p.ShortDescription, &featured,
+			&p.Brand, &p.Name, &p.Slug, &p.MainImageURL, &galleryJSON, &p.ShortDescription, &p.IsFeatured,
 		); err != nil {
 			return nil, err
 		}
@@ -218,7 +232,6 @@ func (s *Store) ListProducts(f ProductFilter) ([]models.Product, error) {
 			v := bankID.Int64
 			p.BankID = &v
 		}
-		p.IsFeatured = featured == 1
 		_ = json.Unmarshal([]byte(galleryJSON), &p.GalleryURLs)
 		if p.GalleryURLs == nil {
 			p.GalleryURLs = []string{}
@@ -241,15 +254,14 @@ func (s *Store) GetProductBySlug(slug string) (*models.Product, error) {
 	var p models.Product
 	var bankID sql.NullInt64
 	var galleryJSON string
-	var featured int
 	err := s.DB.QueryRow(`
 		SELECT p.id, p.category, p.subcategory, p.bank_id, COALESCE(b.name, ''), COALESCE(b.slug, ''),
-		       p.brand, p.name, p.slug, p.main_image_url, p.gallery_urls, p.short_description, p.is_featured
+		       p.brand, p.name, p.slug, p.main_image_url, p.gallery_urls::text, p.short_description, p.is_featured
 		FROM products p
 		LEFT JOIN banks b ON b.id = p.bank_id
-		WHERE p.slug = ?`, slug).Scan(
+		WHERE p.slug = $1`, slug).Scan(
 		&p.ID, &p.Category, &p.Subcategory, &bankID, &p.BankName, &p.BankSlug,
-		&p.Brand, &p.Name, &p.Slug, &p.MainImageURL, &galleryJSON, &p.ShortDescription, &featured,
+		&p.Brand, &p.Name, &p.Slug, &p.MainImageURL, &galleryJSON, &p.ShortDescription, &p.IsFeatured,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -261,7 +273,6 @@ func (s *Store) GetProductBySlug(slug string) (*models.Product, error) {
 		v := bankID.Int64
 		p.BankID = &v
 	}
-	p.IsFeatured = featured == 1
 	_ = json.Unmarshal([]byte(galleryJSON), &p.GalleryURLs)
 	if p.GalleryURLs == nil {
 		p.GalleryURLs = []string{}
@@ -276,15 +287,14 @@ func (s *Store) GetProductByID(id int64) (*models.Product, error) {
 	var p models.Product
 	var bankID sql.NullInt64
 	var galleryJSON string
-	var featured int
 	err := s.DB.QueryRow(`
 		SELECT p.id, p.category, p.subcategory, p.bank_id, COALESCE(b.name, ''), COALESCE(b.slug, ''),
-		       p.brand, p.name, p.slug, p.main_image_url, p.gallery_urls, p.short_description, p.is_featured
+		       p.brand, p.name, p.slug, p.main_image_url, p.gallery_urls::text, p.short_description, p.is_featured
 		FROM products p
 		LEFT JOIN banks b ON b.id = p.bank_id
-		WHERE p.id = ?`, id).Scan(
+		WHERE p.id = $1`, id).Scan(
 		&p.ID, &p.Category, &p.Subcategory, &bankID, &p.BankName, &p.BankSlug,
-		&p.Brand, &p.Name, &p.Slug, &p.MainImageURL, &galleryJSON, &p.ShortDescription, &featured,
+		&p.Brand, &p.Name, &p.Slug, &p.MainImageURL, &galleryJSON, &p.ShortDescription, &p.IsFeatured,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -296,7 +306,6 @@ func (s *Store) GetProductByID(id int64) (*models.Product, error) {
 		v := bankID.Int64
 		p.BankID = &v
 	}
-	p.IsFeatured = featured == 1
 	_ = json.Unmarshal([]byte(galleryJSON), &p.GalleryURLs)
 	if p.GalleryURLs == nil {
 		p.GalleryURLs = []string{}
@@ -308,10 +317,9 @@ func (s *Store) GetProductByID(id int64) (*models.Product, error) {
 }
 
 func (s *Store) hydrateProduct(p *models.Product) error {
-	// Variants
 	vRows, err := s.DB.Query(`
 		SELECT id, product_id, sku, presentation, price_list, price_cash, stock
-		FROM product_variants WHERE product_id = ? ORDER BY price_list ASC`, p.ID)
+		FROM product_variants WHERE product_id = $1 ORDER BY price_list ASC`, p.ID)
 	if err != nil {
 		return err
 	}
@@ -336,8 +344,8 @@ func (s *Store) hydrateProduct(p *models.Product) error {
 			SELECT product_id, inase_code, lineage, seed_type, sativa_pct, indica_pct,
 			       thc_min, thc_max, cbd_pct, flowering_weeks, harvest_outdoor_sh,
 			       yield_indoor, yield_outdoor, height_indoor, height_outdoor,
-			       terpenes, flavors, effects, grow_difficulty, recommended_pot_l, cross_sell_tags
-			FROM seeds_tech_sheets WHERE product_id = ?`, p.ID).Scan(
+			       terpenes::text, flavors::text, effects::text, grow_difficulty, recommended_pot_l, cross_sell_tags::text
+			FROM seeds_tech_sheets WHERE product_id = $1`, p.ID).Scan(
 			&st.ProductID, &st.InaseCode, &st.Lineage, &st.SeedType, &st.SativaPct, &st.IndicaPct,
 			&st.THCMin, &st.THCMax, &st.CBDPct, &st.FloweringWeeks, &st.HarvestOutdoorSH,
 			&st.YieldIndoor, &st.YieldOutdoor, &st.HeightIndoor, &st.HeightOutdoor,
@@ -366,15 +374,13 @@ func (s *Store) hydrateProduct(p *models.Product) error {
 		}
 	} else {
 		var sp models.SupplyTechSheet
-		var isOrganic int
 		var specsJSON string
 		err := s.DB.QueryRow(`
-			SELECT product_id, stage, composition, is_organic, specs_json
-			FROM supplies_tech_sheets WHERE product_id = ?`, p.ID).Scan(
-			&sp.ProductID, &sp.Stage, &sp.Composition, &isOrganic, &specsJSON,
+			SELECT product_id, stage, composition, is_organic, specs_json::text
+			FROM supplies_tech_sheets WHERE product_id = $1`, p.ID).Scan(
+			&sp.ProductID, &sp.Stage, &sp.Composition, &sp.IsOrganic, &specsJSON,
 		)
 		if err == nil {
-			sp.IsOrganic = isOrganic == 1
 			_ = json.Unmarshal([]byte(specsJSON), &sp.Specs)
 			if sp.Specs == nil {
 				sp.Specs = map[string]string{}
@@ -390,9 +396,9 @@ func (s *Store) hydrateProduct(p *models.Product) error {
 func (s *Store) GetCrossSellProducts(excludeID int64) ([]models.Product, error) {
 	rows, err := s.DB.Query(`
 		SELECT p.id, p.category, p.subcategory, p.bank_id, '', '',
-		       p.brand, p.name, p.slug, p.main_image_url, p.gallery_urls, p.short_description, p.is_featured
+		       p.brand, p.name, p.slug, p.main_image_url, p.gallery_urls::text, p.short_description, p.is_featured
 		FROM products p
-		WHERE p.category IN ('accesorios', 'sustratos', 'fertilizantes') AND p.id != ?
+		WHERE p.category IN ('accesorios', 'sustratos', 'fertilizantes') AND p.id != $1
 		ORDER BY p.is_featured DESC, p.id ASC
 		LIMIT 3`, excludeID)
 	if err != nil {
@@ -405,14 +411,12 @@ func (s *Store) GetCrossSellProducts(excludeID int64) ([]models.Product, error) 
 		var p models.Product
 		var bankID sql.NullInt64
 		var galleryJSON string
-		var featured int
 		if err := rows.Scan(
 			&p.ID, &p.Category, &p.Subcategory, &bankID, &p.BankName, &p.BankSlug,
-			&p.Brand, &p.Name, &p.Slug, &p.MainImageURL, &galleryJSON, &p.ShortDescription, &featured,
+			&p.Brand, &p.Name, &p.Slug, &p.MainImageURL, &galleryJSON, &p.ShortDescription, &p.IsFeatured,
 		); err != nil {
 			return nil, err
 		}
-		p.IsFeatured = featured == 1
 		_ = json.Unmarshal([]byte(galleryJSON), &p.GalleryURLs)
 		items = append(items, p)
 	}

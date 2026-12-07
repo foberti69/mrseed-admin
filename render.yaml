@@ -1,8 +1,8 @@
-# Render Blueprint — deploys Go API + Web Storefront + Admin Panel together.
+# Render Blueprint — deploys Go API (Supabase PostgreSQL) + Web Storefront + Admin Panel.
 # Push this repo to GitHub, then in Render: New -> Blueprint -> select repo.
 
 services:
-  # 1. Golang REST API (Web Service via Docker)
+  # 1. Golang REST API (Web Service via Docker + Supabase PostgreSQL)
   - type: web
     name: mrseed-api
     runtime: docker
@@ -11,19 +11,14 @@ services:
     plan: free
     healthCheckPath: /api/health
     envVars:
-      - key: DB_PATH
-        value: /data/mrseed.db
+      - key: DATABASE_URL
+        sync: false # Paste your Supabase PostgreSQL Connection String (Transaction or Session Pooler)
       - key: ADMIN_EMAIL
         value: admin@mrseed.com.ar
       - key: ADMIN_PASSWORD
         value: mrseed2026
       - key: ADMIN_TOKEN
         generateValue: true
-    # Optional: uncomment on Starter+ plan to persist SQLite across deploys
-    # disk:
-    #   name: mrseed-data
-    #   mountPath: /data
-    #   sizeGB: 1
 
   # 2. Storefront Web App (Static Site)
   - type: web
