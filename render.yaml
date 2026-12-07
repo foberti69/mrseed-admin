@@ -25,19 +25,13 @@ services:
     name: mrseed-web
     runtime: static
     rootDir: web
-    buildCommand: npm ci && npm run build
+    buildCommand: npm install --include=dev && npm run build
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: mrseed-api
-          property: host
+        sync: false # Set to your public API URL, e.g. https://mrseed-api.onrender.com
       - key: VITE_ADMIN_URL
-        fromService:
-          type: web
-          name: mrseed-admin
-          property: host
+        sync: false # Set to your public Admin URL, e.g. https://mrseed-admin.onrender.com
     routes:
       - type: rewrite
         source: /*
@@ -48,19 +42,13 @@ services:
     name: mrseed-admin
     runtime: static
     rootDir: admin
-    buildCommand: npm ci && npm run build
+    buildCommand: npm install --include=dev && npm run build
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: mrseed-api
-          property: host
+        sync: false # Set to your public API URL, e.g. https://mrseed-api.onrender.com
       - key: VITE_WEB_URL
-        fromService:
-          type: web
-          name: mrseed-web
-          property: host
+        sync: false # Set to your public Storefront URL, e.g. https://mrseed-web.onrender.com
     routes:
       - type: rewrite
         source: /*

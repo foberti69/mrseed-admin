@@ -22,14 +22,21 @@ export function setToken(token: string) {
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { 'X-Admin-Token': token } : {}),
-      ...(init?.headers || {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'X-Admin-Token': token } : {}),
+        ...(init?.headers || {}),
+      },
+    });
+  } catch {
+    throw new Error(
+      `No se pudo conectar con la API (${API_BASE || 'mismo dominio'}). Verificá VITE_API_URL y que mrseed-api esté activo.`
+    );
+  }
   if (res.status === 401) {
     setToken('');
     throw new Error('Sesión expirada. Iniciá sesión nuevamente.');
