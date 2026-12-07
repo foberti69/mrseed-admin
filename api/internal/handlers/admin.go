@@ -47,6 +47,18 @@ func (h *AdminHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, stats)
 }
 
+func (h *AdminHandler) SeedCatalog(w http.ResponseWriter, r *http.Request) {
+	added, err := h.Store.SeedArgentinaCatalog()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "seeded",
+		"added":  added,
+	})
+}
+
 // --- Banks ---
 
 func (h *AdminHandler) ListBanks(w http.ResponseWriter, r *http.Request) {

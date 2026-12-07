@@ -42,6 +42,11 @@ func main() {
 		AdminPassword: adminPass,
 		AdminToken:    adminToken,
 	}
+	storage := &handlers.StorageHandler{
+		SupabaseURL:    os.Getenv("SUPABASE_URL"),
+		ServiceRoleKey: os.Getenv("SUPABASE_SERVICE_ROLE_KEY"),
+		Bucket:         envOr("SUPABASE_STORAGE_BUCKET", "mrseed-media"),
+	}
 
 	mux := http.NewServeMux()
 
@@ -59,6 +64,10 @@ func main() {
 	// Protected Admin Routes
 	adminMux := http.NewServeMux()
 	adminMux.HandleFunc("GET /api/admin/stats", adm.Stats)
+	adminMux.HandleFunc("POST /api/admin/seed", adm.SeedCatalog)
+	adminMux.HandleFunc("GET /api/admin/storage", storage.List)
+	adminMux.HandleFunc("POST /api/admin/storage/upload", storage.Upload)
+	adminMux.HandleFunc("DELETE /api/admin/storage", storage.Delete)
 	adminMux.HandleFunc("GET /api/admin/banks", adm.ListBanks)
 	adminMux.HandleFunc("POST /api/admin/banks", adm.CreateBank)
 	adminMux.HandleFunc("PUT /api/admin/banks/{id}", adm.UpdateBank)

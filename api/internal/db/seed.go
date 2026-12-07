@@ -1,6 +1,7 @@
 package db
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 )
@@ -13,19 +14,27 @@ func (s *Store) SeedIfEmpty() error {
 	if count > 0 {
 		return nil
 	}
+	_, err := s.SeedArgentinaCatalog()
+	return err
+}
 
+// SeedArgentinaCatalog idempotently inserts real Argentine & imported seed banks,
+// genetics with INASE codes & ARS prices, growshop supplies, and sample orders.
+// Existing rows (matched by slug/sku) are preserved.
+func (s *Store) SeedArgentinaCatalog() (map[string]int, error) {
 	tx, err := s.DB.Begin()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
+
+	added := map[string]int{"banks": 0, "products": 0, "variants": 0}
 
 	type seedBank struct {
 		name, slug, origin, country, tagline, desc string
 		inase                                      bool
 	}
 	banks := []seedBank{
-		// Bancos Nacionales (INASE registrados)
 		{"El Riqui Genetics", "el-riqui-genetics", "nacional", "Argentina", "Auto & Fotoperiódicas · Argentina", "Banco argentino pionero en genéticas accesibles y estabilizadas con trazabilidad oficial INASE y excelente respuesta en indoor y exterior.", true},
 		{"Silver River Seeds", "silver-river-seeds", "nacional", "Argentina", "Selección INASE · Río de la Plata", "Criadero nacional con selecciones élite del Río de la Plata, alto perfil terpénico y germinación garantizada.", true},
 		{"Sweed Lab", "sweed-lab", "nacional", "Argentina", "Laboratorio Genético · Buenos Aires", "Laboratorio botánico bonaerense enfocado en cruces norteamericanos modernos, estabilidad fenotípica y alto contenido de resina.", true},
@@ -34,7 +43,6 @@ func (s *Store) SeedIfEmpty() error {
 		{"Anfibio Cultivares", "anfibio-cultivares", "nacional", "Argentina", "Cepa Patagónica · Exterior & Indoor", "Cultivares resistentes seleccionados en la Patagonia argentina con floración rápida y vigor híbrido.", true},
 		{"La Maga", "la-maga", "nacional", "Argentina", "Terpenos Cítricos · Certificación INASE", "Criadero artesanal registrado en INASE con énfasis en perfiles aromáticos cítricos, dulces y florales.", true},
 		{"Pachamama", "pachamama", "nacional", "Argentina", "Orgánico & CBD Balanceado", "Especialistas en genéticas ricas en CBD y líneas terapéuticas equilibradas aptas para cultivo orgánico.", true},
-		// Bancos Importados
 		{"BSF Seeds", "bsf-seeds", "importado", "España / EE.UU.", "Bigger, Stronger, Faster", "Bigger, Stronger, Faster. Banco internacional especializado en cruces californianos y europeos de alta producción de resina, estabilidad genética y germinación certificada en Argentina.", true},
 		{"Dutch Passion", "dutch-passion", "importado", "Países Bajos", "Clásicos Holandeses desde 1987", "Referente europeo en semillas feminizadas y autoflorecientes de alto rendimiento con casi cuatro décadas de investigación genética.", true},
 		{"Sweet Seeds", "sweet-seeds", "importado", "España", "F1 Fast Version & Red Family", "Banco español reconocido mundialmente por sus líneas F1 Fast Version de floración ultrarrápida y la exclusiva Red Family.", true},
@@ -44,13 +52,21 @@ func (s *Store) SeedIfEmpty() error {
 	bankIDs := map[string]int64{}
 	for _, b := range banks {
 		var id int64
-		if err := tx.QueryRow(`
+		err := tx.QueryRow(`
 			INSERT INTO banks (name, slug, origin_type, country, inase_registered, logo_url, description, tagline, is_active)
 			VALUES ($1, $2, $3, $4, $5, '', $6, $7, TRUE)
+			ON CONFLICT (slug) DO NOTHING
 			RETURNING id`,
 			b.name, b.slug, b.origin, b.country, b.inase, b.desc, b.tagline,
-		).Scan(&id); err != nil {
-			return fmt.Errorf("insert bank %s: %w", b.slug, err)
+		).Scan(&id)
+		if err == sql.ErrNoRows {
+			if err2 := tx.QueryRow(`SELECT id FROM banks WHERE slug = $1`, b.slug).Scan(&id); err2 != nil {
+				return nil, err2
+			}
+		} else if err != nil {
+			return nil, fmt.Errorf("insert bank %s: %w", b.slug, err)
+		} else {
+			added["banks"]++
 		}
 		bankIDs[b.slug] = id
 	}
@@ -65,16 +81,14 @@ func (s *Store) SeedIfEmpty() error {
 		gallery                                                            []string
 		featured                                                           bool
 		variants                                                           []seedVariant
-		// seed tech sheet
 		inaseCode, lineage, seedType, flower, harvest, yIn, yOut, hIn, hOut, diff string
 		sativa, indica, potL                                                      int
 		thcMin, thcMax, cbd                                                       float64
 		terpenes, flavors, crossTags                                              []string
 		effects                                                                   map[string]int
-		// supply tech sheet
-		stage, comp string
-		organic     bool
-		specs       map[string]string
+		stage, comp                                                               string
+		organic                                                                   bool
+		specs                                                                     map[string]string
 	}
 
 	imgBud1 := "https://images.unsplash.com/photo-1603909223429-69bb7101f420?auto=format&fit=crop&w=900&q=80"
@@ -189,6 +203,25 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Relajación": 89, "Euforia": 82, "Creatividad": 70},
 			diff:     "media", potL: 15, crossTags: []string{"maceta-15l", "engorde-flora"},
 		},
+		{
+			category: "semillas", subcategory: "Feminizadas", bankSlug: "bsf-seeds", brand: "BSF Seeds",
+			name: "Lebron Haze", slug: "lebron-haze-bsf", img: imgBud2,
+			gallery:   []string{imgBud2, imgBud4},
+			shortDesc: "Sativa rápida de 7 a 8 semanas de floración con perfil cítrico-inciensado y efecto eufórico.",
+			featured:  false,
+			variants: []seedVariant{
+				{"BSF-LBH-X2", "Blíster x2", 32900, 26320, 12},
+				{"BSF-LBH-X4", "Blíster x4", 57500, 46000, 8},
+			},
+			inaseCode: "INASE-REG-2026-LBH", lineage: "Elite Haze x Lemon Thai",
+			seedType: "fotoperiodica", sativa: 85, indica: 15, thcMin: 21.0, thcMax: 24.0, cbd: 0.1,
+			flower: "7 - 8 semanas", harvest: "Fines de Marzo",
+			yIn: "500 - 650 g/m²", yOut: "700 - 1200 g/planta", hIn: "1.10 - 1.40 m", hOut: "2.10 - 2.60 m",
+			terpenes: []string{"Terpinoleno", "Limoneno", "Pineno"},
+			flavors:  []string{"Limón", "Incienso", "Cedro"},
+			effects:  map[string]int{"Energía": 95, "Euforia": 90, "Creatividad": 86},
+			diff:     "facil", potL: 15, crossTags: []string{"maceta-15l", "sustrato-liviano"},
+		},
 		// ===== DUTCH PASSION =====
 		{
 			category: "semillas", subcategory: "Feminizadas", bankSlug: "dutch-passion", brand: "Dutch Passion",
@@ -208,6 +241,25 @@ func (s *Store) SeedIfEmpty() error {
 			flavors:  []string{"Naranja", "Mandarina", "Skunk", "Dulce"},
 			effects:  map[string]int{"Energía": 86, "Alegría": 91, "Creatividad": 78},
 			diff:     "facil", potL: 15, crossTags: []string{"sustrato-liviano", "maceta-15l"},
+		},
+		{
+			category: "semillas", subcategory: "Autoflorecientes", bankSlug: "dutch-passion", brand: "Dutch Passion",
+			name: "Auto Mazar", slug: "auto-mazar-dp", img: imgBud3,
+			gallery:   []string{imgBud3, imgLab},
+			shortDesc: "Autofloreciente afgana ultra resistente de estructura compacta y cosechas generosas en 10 semanas.",
+			featured:  false,
+			variants: []seedVariant{
+				{"DP-AMZ-X3", "Blíster x3", 49500, 39600, 9},
+				{"DP-AMZ-X7", "Blíster x7", 94000, 75200, 3},
+			},
+			inaseCode: "INASE-IMP-DP-14", lineage: "Mazar x Ruderalis Índica",
+			seedType: "autofloreciente", sativa: 15, indica: 85, thcMin: 18.0, thcMax: 20.0, cbd: 0.4,
+			flower: "10 semanas ciclo completo", harvest: "Todo el año (Auto)",
+			yIn: "450 - 550 g/m²", yOut: "120 - 200 g/planta", hIn: "0.70 - 0.90 m", hOut: "0.80 - 1.10 m",
+			terpenes: []string{"Mirceno", "Cariofileno", "Pineno"},
+			flavors:  []string{"Tierra", "Pino", "Especias", "Hachís"},
+			effects:  map[string]int{"Relajación": 93, "Descanso": 88, "Calma": 85},
+			diff:     "facil", potL: 15, crossTags: []string{"maceta-15l", "sustrato-liviano"},
 		},
 		// ===== SWEET SEEDS =====
 		{
@@ -229,6 +281,25 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Relajación": 85, "Bienestar": 88, "Creatividad": 68},
 			diff:     "facil", potL: 15, crossTags: []string{"maceta-15l", "engorde-flora"},
 		},
+		{
+			category: "semillas", subcategory: "Autoflorecientes", bankSlug: "sweet-seeds", brand: "Sweet Seeds",
+			name: "Red Poison Auto", slug: "red-poison-auto", img: imgBud1,
+			gallery:   []string{imgBud1, imgBud4},
+			shortDesc: "Red Family: 80% de fenotipos con flores púrpura oscuro y aroma dulce a frutos rojos y Skunk.",
+			featured:  false,
+			variants: []seedVariant{
+				{"SWS-RPA-X3", "Blíster x3", 47500, 38000, 10},
+				{"SWS-RPA-X5", "Blíster x5", 72000, 57600, 4},
+			},
+			inaseCode: "INASE-IMP-SWS-39", lineage: "Green Poison x Hindu Kush Purple",
+			seedType: "autofloreciente", sativa: 20, indica: 80, thcMin: 17.0, thcMax: 19.5, cbd: 0.8,
+			flower: "8 semanas ciclo completo", harvest: "Todo el año (Auto)",
+			yIn: "400 - 550 g/m²", yOut: "60 - 175 g/planta", hIn: "0.60 - 1.00 m", hOut: "0.80 - 1.20 m",
+			terpenes: []string{"Mirceno", "Linalool", "Cariofileno"},
+			flavors:  []string{"Frutos Rojos", "Dulce", "Skunk"},
+			effects:  map[string]int{"Relajación": 86, "Alegría": 80, "Creatividad": 72},
+			diff:     "facil", potL: 11, crossTags: []string{"maceta-15l", "sustrato-liviano"},
+		},
 		// ===== FAST BUDS =====
 		{
 			category: "semillas", subcategory: "Autoflorecientes", bankSlug: "fast-buds", brand: "Fast Buds",
@@ -248,6 +319,25 @@ func (s *Store) SeedIfEmpty() error {
 			flavors:  []string{"Galleta", "Kush", "Diésel", "Limón"},
 			effects:  map[string]int{"Euforia": 94, "Relajación": 88, "Creatividad": 76},
 			diff:     "facil", potL: 15, crossTags: []string{"maceta-15l", "sustrato-liviano", "engorde-flora"},
+		},
+		{
+			category: "semillas", subcategory: "Autoflorecientes", bankSlug: "fast-buds", brand: "Fast Buds",
+			name: "Purple Lemonade Auto", slug: "purple-lemonade-auto", img: imgBud4,
+			gallery:   []string{imgBud4, imgBud1},
+			shortDesc: "Cogollos violeta intenso con sabor a limonada dulce y acidez cítrica en 9 a 10 semanas.",
+			featured:  false,
+			variants: []seedVariant{
+				{"FB-PLA-X3", "Blíster x3", 51000, 40800, 12},
+				{"FB-PLA-X5", "Blíster x5", 77500, 62000, 5},
+			},
+			inaseCode: "INASE-IMP-FB-92", lineage: "Purple Cali x Citrus Auto",
+			seedType: "autofloreciente", sativa: 30, indica: 70, thcMin: 22.0, thcMax: 25.5, cbd: 0.1,
+			flower: "9 - 10 semanas ciclo completo", harvest: "Todo el año (Auto)",
+			yIn: "450 - 550 g/m²", yOut: "100 - 250 g/planta", hIn: "0.80 - 1.15 m", hOut: "0.90 - 1.30 m",
+			terpenes: []string{"Limoneno", "Mirceno", "Cariofileno"},
+			flavors:  []string{"Limonada", "Dulce", "Cítrico", "Bayas"},
+			effects:  map[string]int{"Alegría": 90, "Relajación": 82, "Euforia": 85},
+			diff:     "facil", potL: 11, crossTags: []string{"sustrato-liviano", "engorde-flora"},
 		},
 		// ===== EL RIQUI GENETICS (NACIONAL) =====
 		{
@@ -288,7 +378,26 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Euforia": 85, "Energía": 82, "Relajación": 70},
 			diff:     "facil", potL: 15, crossTags: []string{"sustrato-liviano", "maceta-15l"},
 		},
-		// ===== SILVER RIVER SEEDS (NACIONAL) =====
+		{
+			category: "semillas", subcategory: "Autoflorecientes", bankSlug: "el-riqui-genetics", brand: "El Riqui Genetics",
+			name: "Acab 1312 Auto", slug: "acab-1312-auto", img: imgBud1,
+			gallery:   []string{imgBud1, imgLab},
+			shortDesc: "Autofloreciente nacional de ciclo veloz (65 días) con aromas cítricos dulces y excelente precio ARS.",
+			featured:  false,
+			variants: []seedVariant{
+				{"RIQ-ACB-X4", "Blíster x4", 28500, 22800, 26},
+				{"RIQ-ACB-X7", "Blíster x7", 45900, 36720, 11},
+			},
+			inaseCode: "INASE-ARG-4425", lineage: "Moby Dick x Critical Auto",
+			seedType: "autofloreciente", sativa: 60, indica: 40, thcMin: 18.0, thcMax: 20.5, cbd: 0.2,
+			flower: "9 semanas ciclo completo", harvest: "Todo el año (Auto)",
+			yIn: "430 - 500 g/m²", yOut: "80 - 140 g/planta", hIn: "0.75 - 1.00 m", hOut: "0.90 - 1.20 m",
+			terpenes: []string{"Limoneno", "Pineno", "Mirceno"},
+			flavors:  []string{"Cítrico", "Pino", "Dulce"},
+			effects:  map[string]int{"Energía": 84, "Alegría": 86, "Creatividad": 78},
+			diff:     "facil", potL: 11, crossTags: []string{"maceta-15l", "sustrato-liviano"},
+		},
+		// ===== SILVER RIVER SEEDS =====
 		{
 			category: "semillas", subcategory: "Feminizadas", bankSlug: "silver-river-seeds", brand: "Silver River Seeds",
 			name: "Super Lemon Haze", slug: "super-lemon-haze-srs", img: imgBud4,
@@ -308,7 +417,26 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Euforia": 90, "Creatividad": 86, "Energía": 88},
 			diff:     "media", potL: 15, crossTags: []string{"maceta-15l", "engorde-flora"},
 		},
-		// ===== SWEED LAB (NACIONAL) =====
+		{
+			category: "semillas", subcategory: "Feminizadas", bankSlug: "silver-river-seeds", brand: "Silver River Seeds",
+			name: "Destroyer Río de la Plata", slug: "destroyer-srs", img: imgBud2,
+			gallery:   []string{imgBud2, imgLab},
+			shortDesc: "Sativa pura de colección argentina, efecto cerebral limpio y notas de lavanda y mango maduro.",
+			featured:  false,
+			variants: []seedVariant{
+				{"SRS-DST-X4", "Blíster x4", 41500, 33200, 10},
+				{"SRS-DST-X7", "Blíster x7", 66000, 52800, 4},
+			},
+			inaseCode: "INASE-ARG-7794", lineage: "Meao Thai x México/Colombia",
+			seedType: "fotoperiodica", sativa: 95, indica: 5, thcMin: 20.0, thcMax: 22.5, cbd: 0.1,
+			flower: "10 - 11 semanas", harvest: "Fines de Abril",
+			yIn: "450 - 520 g/m²", yOut: "900 - 1200 g/planta", hIn: "1.20 - 1.50 m", hOut: "2.30 - 3.00 m",
+			terpenes: []string{"Terpinoleno", "Linalool", "Ocimeno"},
+			flavors:  []string{"Lavanda", "Mango", "Floral", "Incienso"},
+			effects:  map[string]int{"Energía": 95, "Creatividad": 92, "Claridad": 89},
+			diff:     "avanzada", potL: 20, crossTags: []string{"maceta-15l", "sustrato-liviano"},
+		},
+		// ===== SWEED LAB =====
 		{
 			category: "semillas", subcategory: "Feminizadas", bankSlug: "sweed-lab", brand: "Sweed Lab",
 			name: "Tropicanna Cookies", slug: "tropicanna-cookies", img: imgBud1,
@@ -328,7 +456,26 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Euforia": 91, "Creatividad": 85, "Bienestar": 82},
 			diff:     "media", potL: 15, crossTags: []string{"maceta-15l", "engorde-flora"},
 		},
-		// ===== KAME SEEDS (NACIONAL) =====
+		{
+			category: "semillas", subcategory: "Feminizadas", bankSlug: "sweed-lab", brand: "Sweed Lab",
+			name: "Runtz Muffin", slug: "runtz-muffin-sweed", img: imgBud3,
+			gallery:   []string{imgBud3, imgBud4},
+			shortDesc: "Híbrido gourmet de caramelo frutal, crema de naranja y hasta 27% de THC seleccionado en Buenos Aires.",
+			featured:  false,
+			variants: []seedVariant{
+				{"SWL-RZM-X4", "Blíster x4", 46500, 37200, 9},
+				{"SWL-RZM-X7", "Blíster x7", 74000, 59200, 3},
+			},
+			inaseCode: "INASE-ARG-5133", lineage: "Zkittlez x Gelato #33 x Orange Punch",
+			seedType: "fotoperiodica", sativa: 30, indica: 70, thcMin: 25.0, thcMax: 27.5, cbd: 0.1,
+			flower: "8 - 9 semanas", harvest: "Fines de Marzo",
+			yIn: "500 - 580 g/m²", yOut: "800 - 1000 g/planta", hIn: "0.95 - 1.20 m", hOut: "1.80 - 2.10 m",
+			terpenes: []string{"Cariofileno", "Limoneno", "Linalool"},
+			flavors:  []string{"Caramelo", "Crema", "Naranja", "Lavanda"},
+			effects:  map[string]int{"Euforia": 92, "Relajación": 88, "Bienestar": 90},
+			diff:     "media", potL: 15, crossTags: []string{"maceta-15l", "engorde-flora"},
+		},
+		// ===== KAME, YERUTÍ, ANFIBIO, LA MAGA, PACHAMAMA =====
 		{
 			category: "semillas", subcategory: "Feminizadas", bankSlug: "kame-seeds", brand: "Kame Seeds",
 			name: "Gelato 41", slug: "gelato-41-kame", img: imgBud3,
@@ -348,7 +495,6 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Relajación": 86, "Euforia": 88, "Creatividad": 80},
 			diff:     "media", potL: 15, crossTags: []string{"maceta-15l", "engorde-flora"},
 		},
-		// ===== YERUTÍ SEEDS (NACIONAL) =====
 		{
 			category: "semillas", subcategory: "Feminizadas", bankSlug: "yeruti-seeds", brand: "Yerutí Seeds",
 			name: "Guaraní Kush", slug: "guarani-kush", img: imgBud2,
@@ -368,7 +514,6 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Relajación": 89, "Bienestar": 84, "Calma": 86},
 			diff:     "facil", potL: 20, crossTags: []string{"sustrato-liviano", "maceta-15l"},
 		},
-		// ===== ANFIBIO CULTIVARES (NACIONAL) =====
 		{
 			category: "semillas", subcategory: "Fast Version", bankSlug: "anfibio-cultivares", brand: "Anfibio Cultivares",
 			name: "Patagonia Haze Fast", slug: "patagonia-haze-fast", img: imgBud4,
@@ -388,7 +533,6 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Energía": 90, "Enfoque": 84, "Euforia": 85},
 			diff:     "facil", potL: 15, crossTags: []string{"maceta-15l", "sustrato-liviano"},
 		},
-		// ===== LA MAGA (NACIONAL) =====
 		{
 			category: "semillas", subcategory: "Feminizadas", bankSlug: "la-maga", brand: "La Maga",
 			name: "Mandarina Skunk", slug: "mandarina-skunk", img: imgBud4,
@@ -408,7 +552,6 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Alegría": 92, "Creatividad": 85, "Energía": 80},
 			diff:     "facil", potL: 15, crossTags: []string{"maceta-15l", "engorde-flora"},
 		},
-		// ===== PACHAMAMA (NACIONAL) =====
 		{
 			category: "semillas", subcategory: "CBD", bankSlug: "pachamama", brand: "Pachamama",
 			name: "Andes CBD 1:1", slug: "andes-cbd-1-1", img: imgBud2,
@@ -428,7 +571,7 @@ func (s *Store) SeedIfEmpty() error {
 			effects:  map[string]int{"Calma": 94, "Claridad": 88, "Relajación": 80},
 			diff:     "facil", potL: 15, crossTags: []string{"sustrato-liviano", "maceta-15l"},
 		},
-		// ===== SUSTRATOS =====
+		// ===== SUSTRATOS (ARGENTINA) =====
 		{
 			category: "sustratos", subcategory: "Turba y Perlita", brand: "Cultivate",
 			name: "Sustrato Light Mix 50L", slug: "sustrato-light-mix-50l", img: imgSoil,
@@ -442,6 +585,19 @@ func (s *Store) SeedIfEmpty() error {
 			},
 			stage: "todo_ciclo", comp: "Turba Sphagnum canadiense, perlita agrícola expandida, fibra de coco, humus de lombriz y dolomita",
 			organic: true, specs: map[string]string{"pH": "6.0 - 6.3", "EC": "0.9 - 1.1 mS/cm", "Volumen": "50L"},
+		},
+		{
+			category: "sustratos", subcategory: "Completo", brand: "Cultivate",
+			name: "Cultivate Complete 50L", slug: "cultivate-complete-50l", img: imgSoil,
+			gallery:   []string{imgSoil},
+			shortDesc: "Sustrato enriquecido con guano, micorrizas y trichodermas para cubrir las primeras 4 semanas sin fertilizar.",
+			featured:  false,
+			variants: []seedVariant{
+				{"SUS-CC-25L", "Bolsa 25L", 12800, 10240, 20},
+				{"SUS-CC-50L", "Bolsa 50L", 21500, 17200, 15},
+			},
+			stage: "todo_ciclo", comp: "Turba, perlita, fibra de coco, humus, compost orgánico, micorrizas y guano",
+			organic: true, specs: map[string]string{"pH": "6.2", "EC": "1.3 mS/cm", "Volumen": "50L"},
 		},
 		{
 			category: "sustratos", subcategory: "Profesional", brand: "Growmix",
@@ -468,7 +624,7 @@ func (s *Store) SeedIfEmpty() error {
 			stage: "todo_ciclo", comp: "100% Turba rubia Sphagnum alemana tamizada + microelementos quelatados",
 			organic: false, specs: map[string]string{"pH": "6.0", "Origen": "Alemania", "Volumen": "70L"},
 		},
-		// ===== FERTILIZANTES =====
+		// ===== FERTILIZANTES (ARGENTINA) =====
 		{
 			category: "fertilizantes", subcategory: "Floración", brand: "Top Crop",
 			name: "Top Bloom Floración 500ml", slug: "fertilizante-floracion-500ml", img: imgFert,
@@ -508,7 +664,45 @@ func (s *Store) SeedIfEmpty() error {
 			stage: "enraizamiento", comp: "Ácidos húmicos y fúlvicos orgánicos + extracto de algas Ascophyllum",
 			organic: true, specs: map[string]string{"Dosis": "1 - 2 ml / L", "Etapa": "Enraizamiento", "Apto Orgánico": "Sí"},
 		},
-		// ===== ACCESORIOS =====
+		{
+			category: "fertilizantes", subcategory: "Resina y Sabor", brand: "Top Crop",
+			name: "Top Candy Carbohidratos 250ml", slug: "top-candy-250ml", img: imgFert,
+			gallery:   []string{imgFert},
+			shortDesc: "Extracto natural de azúcares y carbohidratos que aumenta el peso, densidad y aroma de las flores.",
+			featured:  false,
+			variants: []seedVariant{
+				{"FER-TC-250", "Botella 250 ml", 12400, 9920, 18},
+				{"FER-TC-1000", "Botella 1 L", 32900, 26320, 5},
+			},
+			stage: "floracion", comp: "32.5% azúcares naturales de origen vegetal y extractos botánicos",
+			organic: true, specs: map[string]string{"Dosis": "1 - 2 ml / L", "Etapa": "Floración", "Orgánico": "100%"},
+		},
+		{
+			category: "fertilizantes", subcategory: "Floración", brand: "Namaste Nutrientes",
+			name: "Namaste Flora Booster 500ml", slug: "namaste-flora-booster-500ml", img: imgFert,
+			gallery:   []string{imgFert},
+			shortDesc: "Fórmula argentina líder para engorde explosivo en floración con fósforo y potasio de rápida absorción.",
+			featured:  false,
+			variants: []seedVariant{
+				{"FER-NFB-250", "Botella 250 ml", 8200, 6560, 20},
+				{"FER-NFB-500", "Botella 500 ml", 13900, 11120, 14},
+			},
+			stage: "floracion", comp: "Fósforo 12%, Potasio 14% + extracto de algas marinas patagónicas",
+			organic: false, specs: map[string]string{"NPK": "0-12-14", "Dosis": "2 ml / L", "Origen": "Argentina"},
+		},
+		{
+			category: "fertilizantes", subcategory: "Vegetativo", brand: "Namaste Nutrientes",
+			name: "Namaste Oro Negro 500ml", slug: "namaste-oro-negro-500ml", img: imgFert,
+			gallery:   []string{imgFert},
+			shortDesc: "Fertilizante base nacional de crecimiento vegetativo enriquecido con melaza y aminoácidos.",
+			featured:  false,
+			variants: []seedVariant{
+				{"FER-NON-500", "Botella 500 ml", 14500, 11600, 16},
+			},
+			stage: "vegetativo", comp: "Nitrógeno orgánico, ácidos húmicos, melaza deshidratada y microelementos",
+			organic: true, specs: map[string]string{"Dosis": "2 - 3 ml / L", "Etapa": "Vegetativo", "Origen": "Argentina"},
+		},
+		// ===== ACCESORIOS E INDOOR =====
 		{
 			category: "accesorios", subcategory: "Macetas", brand: "MrSeed Pro",
 			name: "Maceta Geotextil 15L", slug: "maceta-geotextil-15l", img: imgPot,
@@ -550,6 +744,19 @@ func (s *Store) SeedIfEmpty() error {
 			organic: false, specs: map[string]string{"Medidas": "80x80x160 cm", "Reflectividad": "97%", "Carga máx": "28 kg"},
 		},
 		{
+			category: "accesorios", subcategory: "Ventilación", brand: "Hydra Grow",
+			name: "Extractor Lineal 4\" 100mm + Filtro Carbón", slug: "kit-extraccion-4-pulgadas", img: imgLED,
+			gallery:   []string{imgLED},
+			shortDesc: "Turbina silenciosa 100mm con filtro de carbón activado australiano para control total de olores.",
+			featured:  false,
+			variants: []seedVariant{
+				{"ACC-EXT-100", "Solo Extractor 4\"", 32500, 26000, 14},
+				{"ACC-KIT-100", "Extractor + Filtro 4\"", 78900, 63120, 7},
+			},
+			stage: "todo_ciclo", comp: "Extractor axial 100mm 130 m³/h + filtro carbón activado recargable",
+			organic: false, specs: map[string]string{"Diámetro": "100 mm (4\")", "Caudal": "130 m³/h", "Ruido": "34 dB"},
+		},
+		{
 			category: "accesorios", subcategory: "Medición", brand: "MrSeed Lab",
 			name: "Termohigrómetro Digital con Sonda", slug: "termohigrometro-digital-sonda", img: imgLab,
 			gallery:   []string{imgLab},
@@ -560,6 +767,18 @@ func (s *Store) SeedIfEmpty() error {
 			},
 			stage: "todo_ciclo", comp: "Sensor digital de alta precisión con cable sonda de 1.5m",
 			organic: false, specs: map[string]string{"Rango Temp": "-10°C a 50°C", "Humedad": "10% - 99% HR", "Sonda": "1.5 metros"},
+		},
+		{
+			category: "accesorios", subcategory: "Medición", brand: "MrSeed Lab",
+			name: "Medidor de pH Digital + Buffers", slug: "medidor-ph-digital", img: imgLab,
+			gallery:   []string{imgLab},
+			shortDesc: "Peachímetro digital ATC de precisión 0.01 pH con sobres de calibración 4.01 y 6.86 incluidos.",
+			featured:  false,
+			variants: []seedVariant{
+				{"ACC-PH-01", "Kit pH + Buffers", 16800, 13440, 18},
+			},
+			stage: "todo_ciclo", comp: "Medidor digital ATC rango 0.00-14.00 pH + 2 sobres calibradores",
+			organic: false, specs: map[string]string{"Precisión": "±0.01 pH", "Calibración": "Automática ATC", "Incluye": "Estuche + Buffers"},
 		},
 	}
 
@@ -575,65 +794,86 @@ func (s *Store) SeedIfEmpty() error {
 		}
 		galJSON, _ := json.Marshal(p.gallery)
 		var pid int64
-		if err := tx.QueryRow(`
+		err := tx.QueryRow(`
 			INSERT INTO products (category, subcategory, bank_id, brand, name, slug, main_image_url, gallery_urls, short_description, is_featured)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)
+			ON CONFLICT (slug) DO NOTHING
 			RETURNING id`,
 			p.category, p.subcategory, bankID, p.brand, p.name, p.slug, p.img, string(galJSON), p.shortDesc, p.featured,
-		).Scan(&pid); err != nil {
-			return fmt.Errorf("insert product %s: %w", p.slug, err)
+		).Scan(&pid)
+		isNewProduct := true
+		if err == sql.ErrNoRows {
+			isNewProduct = false
+			if err2 := tx.QueryRow(`SELECT id FROM products WHERE slug = $1`, p.slug).Scan(&pid); err2 != nil {
+				return nil, err2
+			}
+		} else if err != nil {
+			return nil, fmt.Errorf("insert product %s: %w", p.slug, err)
+		} else {
+			added["products"]++
 		}
 		productIDs[p.slug] = pid
 
 		for _, v := range p.variants {
 			var vid int64
-			if err := tx.QueryRow(`
+			err := tx.QueryRow(`
 				INSERT INTO product_variants (product_id, sku, presentation, price_list, price_cash, stock)
 				VALUES ($1, $2, $3, $4, $5, $6)
+				ON CONFLICT (sku) DO NOTHING
 				RETURNING id`,
 				pid, v.sku, v.pres, v.priceList, v.cash, v.stock,
-			).Scan(&vid); err != nil {
-				return fmt.Errorf("insert variant %s: %w", v.sku, err)
+			).Scan(&vid)
+			if err == sql.ErrNoRows {
+				_ = tx.QueryRow(`SELECT id FROM product_variants WHERE sku = $1`, v.sku).Scan(&vid)
+			} else if err != nil {
+				return nil, fmt.Errorf("insert variant %s: %w", v.sku, err)
+			} else {
+				added["variants"]++
 			}
 			variantIDs[v.sku] = vid
 		}
 
-		if p.category == "semillas" {
-			tJSON, _ := json.Marshal(p.terpenes)
-			fJSON, _ := json.Marshal(p.flavors)
-			eJSON, _ := json.Marshal(p.effects)
-			cJSON, _ := json.Marshal(p.crossTags)
-			if _, err := tx.Exec(`
-				INSERT INTO seeds_tech_sheets (
-					product_id, inase_code, lineage, seed_type, sativa_pct, indica_pct,
-					thc_min, thc_max, cbd_pct, flowering_weeks, harvest_outdoor_sh,
-					yield_indoor, yield_outdoor, height_indoor, height_outdoor,
-					terpenes, flavors, effects, grow_difficulty, recommended_pot_l, cross_sell_tags
-				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18::jsonb, $19, $20, $21::jsonb)`,
-				pid, p.inaseCode, p.lineage, p.seedType, p.sativa, p.indica,
-				p.thcMin, p.thcMax, p.cbd, p.flower, p.harvest,
-				p.yIn, p.yOut, p.hIn, p.hOut,
-				string(tJSON), string(fJSON), string(eJSON), p.diff, p.potL, string(cJSON),
-			); err != nil {
-				return fmt.Errorf("insert seed tech sheet %s: %w", p.slug, err)
-			}
-		} else {
-			spJSON, _ := json.Marshal(p.specs)
-			if _, err := tx.Exec(`
-				INSERT INTO supplies_tech_sheets (product_id, stage, composition, is_organic, specs_json)
-				VALUES ($1, $2, $3, $4, $5::jsonb)`,
-				pid, p.stage, p.comp, p.organic, string(spJSON),
-			); err != nil {
-				return fmt.Errorf("insert supply tech sheet %s: %w", p.slug, err)
+		if isNewProduct {
+			if p.category == "semillas" {
+				tJSON, _ := json.Marshal(p.terpenes)
+				fJSON, _ := json.Marshal(p.flavors)
+				eJSON, _ := json.Marshal(p.effects)
+				cJSON, _ := json.Marshal(p.crossTags)
+				if _, err := tx.Exec(`
+					INSERT INTO seeds_tech_sheets (
+						product_id, inase_code, lineage, seed_type, sativa_pct, indica_pct,
+						thc_min, thc_max, cbd_pct, flowering_weeks, harvest_outdoor_sh,
+						yield_indoor, yield_outdoor, height_indoor, height_outdoor,
+						terpenes, flavors, effects, grow_difficulty, recommended_pot_l, cross_sell_tags
+					) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::jsonb, $18::jsonb, $19, $20, $21::jsonb)
+					ON CONFLICT (product_id) DO NOTHING`,
+					pid, p.inaseCode, p.lineage, p.seedType, p.sativa, p.indica,
+					p.thcMin, p.thcMax, p.cbd, p.flower, p.harvest,
+					p.yIn, p.yOut, p.hIn, p.hOut,
+					string(tJSON), string(fJSON), string(eJSON), p.diff, p.potL, string(cJSON),
+				); err != nil {
+					return nil, fmt.Errorf("insert seed tech sheet %s: %w", p.slug, err)
+				}
+			} else {
+				spJSON, _ := json.Marshal(p.specs)
+				if _, err := tx.Exec(`
+					INSERT INTO supplies_tech_sheets (product_id, stage, composition, is_organic, specs_json)
+					VALUES ($1, $2, $3, $4, $5::jsonb)
+					ON CONFLICT (product_id) DO NOTHING`,
+					pid, p.stage, p.comp, p.organic, string(spJSON),
+				); err != nil {
+					return nil, fmt.Errorf("insert supply tech sheet %s: %w", p.slug, err)
+				}
 			}
 		}
 	}
 
-	// Seed 3 realistic Argentine orders
+	// Sample orders (only if they don't exist yet)
 	var oid1, oid2, oid3 int64
 	if err := tx.QueryRow(`
 		INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, shipping_address, city, province, payment_method, status, subtotal_list, total_paid, discount_amount, notes)
 		VALUES ('MRS-2026-0001', 'Martín González', 'martin.g@ejemplo.com.ar', '+54 9 11 5555-1234', 'Av. Santa Fe 2450 4B', 'CABA', 'Buenos Aires', 'transferencia', 'confirmado', 81600, 65280, 16320, 'Entregar por la tarde, paquete discreto')
+		ON CONFLICT (order_number) DO NOTHING
 		RETURNING id`).Scan(&oid1); err == nil {
 		_, _ = tx.Exec(`
 			INSERT INTO order_items (order_id, product_id, variant_id, product_name, presentation, sku, quantity, unit_price)
@@ -645,6 +885,7 @@ func (s *Store) SeedIfEmpty() error {
 	if err := tx.QueryRow(`
 		INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, shipping_address, city, province, payment_method, status, subtotal_list, total_paid, discount_amount, notes)
 		VALUES ('MRS-2026-0002', 'Lucía Fernández', 'lucia.f@ejemplo.com.ar', '+54 9 351 444-8899', 'Bv. Chacabuco 820', 'Córdoba', 'Córdoba', 'tarjeta', 'pendiente', 39000, 39000, 0, 'Retiro en sucursal correo')
+		ON CONFLICT (order_number) DO NOTHING
 		RETURNING id`).Scan(&oid2); err == nil {
 		_, _ = tx.Exec(`
 			INSERT INTO order_items (order_id, product_id, variant_id, product_name, presentation, sku, quantity, unit_price)
@@ -655,6 +896,7 @@ func (s *Store) SeedIfEmpty() error {
 	if err := tx.QueryRow(`
 		INSERT INTO orders (order_number, customer_name, customer_email, customer_phone, shipping_address, city, province, payment_method, status, subtotal_list, total_paid, discount_amount, notes)
 		VALUES ('MRS-2026-0003', 'Santiago Pereyra', 'santi.p@ejemplo.com.ar', '+54 9 261 612-3344', 'Av. Arístides Villanueva 415', 'Mendoza', 'Mendoza', 'transferencia', 'enviado', 210700, 168560, 42140, 'Enviar comprobante de seguimiento')
+		ON CONFLICT (order_number) DO NOTHING
 		RETURNING id`).Scan(&oid3); err == nil {
 		_, _ = tx.Exec(`
 			INSERT INTO order_items (order_id, product_id, variant_id, product_name, presentation, sku, quantity, unit_price)
@@ -663,5 +905,8 @@ func (s *Store) SeedIfEmpty() error {
 			oid3, productIDs["panel-led-full-spectrum-150w"], variantIDs["ACC-LED-150"], productIDs["maceta-geotextil-15l"], variantIDs["ACC-GEO-15L"])
 	}
 
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return added, nil
 }
