@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Bank, Product, ProductVariant, SeedTechSheet, SupplyTechSheet } from '../types';
+import { ImageField } from './ImageField';
 
 interface ProductModalProps {
   open: boolean;
@@ -48,6 +49,7 @@ export function ProductModal({ open, product, banks, onClose, onSave }: ProductM
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [mainImageUrl, setMainImageUrl] = useState('');
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [shortDescription, setShortDescription] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
 
@@ -72,6 +74,9 @@ export function ProductModal({ open, product, banks, onClose, onSave }: ProductM
       setName(product.name);
       setSlug(product.slug);
       setMainImageUrl(product.main_image_url);
+      setGalleryUrls(
+        (product.gallery_urls || []).filter((u) => u && u !== product.main_image_url)
+      );
       setShortDescription(product.short_description);
       setIsFeatured(product.is_featured);
       setVariants(
@@ -103,6 +108,7 @@ export function ProductModal({ open, product, banks, onClose, onSave }: ProductM
       setMainImageUrl(
         'https://images.unsplash.com/photo-1603909223429-69bb7101f420?auto=format&fit=crop&w=900&q=80'
       );
+      setGalleryUrls([]);
       setShortDescription('');
       setIsFeatured(false);
       setVariants([
@@ -174,7 +180,9 @@ export function ProductModal({ open, product, banks, onClose, onSave }: ProductM
         name,
         slug,
         main_image_url: mainImageUrl,
-        gallery_urls: mainImageUrl ? [mainImageUrl] : [],
+        gallery_urls: [mainImageUrl, ...galleryUrls.filter(Boolean)].filter(
+          (v, i, arr) => v && arr.indexOf(v) === i
+        ),
         short_description: shortDescription,
         is_featured: isFeatured,
         variants: variants.map((v) => ({
@@ -319,7 +327,7 @@ export function ProductModal({ open, product, banks, onClose, onSave }: ProductM
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div>
               <label htmlFor="p-name" className="block text-xs font-semibold text-on-surface-muted mb-1">
                 Nombre del Producto *
@@ -334,17 +342,56 @@ export function ProductModal({ open, product, banks, onClose, onSave }: ProductM
                 className="w-full rounded border border-outline-subtle bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
               />
             </div>
-            <div>
-              <label htmlFor="p-img" className="block text-xs font-semibold text-on-surface-muted mb-1">
-                URL de Imagen Principal
-              </label>
-              <input
-                id="p-img"
-                type="url"
-                value={mainImageUrl}
-                onChange={(e) => setMainImageUrl(e.target.value)}
-                className="w-full rounded border border-outline-subtle bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
-              />
+
+            <ImageField
+              id="p-img"
+              label="Imagen Principal (.jpg, .png, .webp)"
+              folder="products"
+              value={mainImageUrl}
+              onChange={setMainImageUrl}
+            />
+
+            <div className="flex flex-col gap-2 bg-surface-sage/40 rounded-md p-3 border border-outline-subtle">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-on-surface-muted">
+                  Galería adicional (opcional)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setGalleryUrls((prev) => [...prev, ''])}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface-card border border-outline-subtle text-primary text-[11px] font-semibold hover:bg-surface-sage"
+                >
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    add_photo_alternate
+                  </span>
+                  Agregar foto
+                </button>
+              </div>
+              {galleryUrls.map((url, idx) => (
+                <div key={idx} className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <ImageField
+                      id={`p-gal-${idx}`}
+                      label={`Foto adicional #${idx + 1}`}
+                      folder="products"
+                      value={url}
+                      onChange={(newUrl) =>
+                        setGalleryUrls((prev) => prev.map((u, i) => (i === idx ? newUrl : u)))
+                      }
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Quitar foto"
+                    onClick={() => setGalleryUrls((prev) => prev.filter((_, i) => i !== idx))}
+                    className="p-2 rounded text-error hover:bg-error/10 mb-0.5"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      delete
+                    </span>
+                  </button>
+                </div>
+              ))}
             </div>
           </div>
 

@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { adminApi, formatARS, getToken, setToken } from './api';
 import { BankModal } from './components/BankModal';
 import { ProductModal } from './components/ProductModal';
-import type { AdminStats, Bank, LowStockVariant, Order, Product } from './types';
+import type { AdminStats, Bank, LowStockVariant, Order, Product, StorageItem } from './types';
 
-type Tab = 'dashboard' | 'banks' | 'products' | 'inventory' | 'orders';
+type Tab = 'dashboard' | 'banks' | 'products' | 'inventory' | 'orders' | 'storage';
 
 const STATUS_BADGE: Record<Order['status'], string> = {
   pendiente: 'bg-warning/20 text-on-surface',
@@ -27,6 +27,14 @@ export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [variants, setVariants] = useState<LowStockVariant[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [storageItems, setStorageItems] = useState<StorageItem[]>([]);
+  const [storageConfigured, setStorageConfigured] = useState(true);
+  const [storageBucket, setStorageBucket] = useState('mrseed-media');
+  const [storageFolder, setStorageFolder] = useState<'all' | 'products' | 'banks'>('all');
+  const [uploadFolder, setUploadFolder] = useState<'products' | 'banks'>('products');
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+  const storageFileRef = useRef<HTMLInputElement>(null);
   const [prodFilterCat, setProdFilterCat] = useState('');
   const [prodSearch, setProdSearch] = useState('');
   const [toast, setToast] = useState('');
@@ -47,23 +55,31 @@ export default function App() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [st, bks, prods, vars, ords] = await Promise.all([
+      const [st, bks, prods, vars, ords, stor] = await Promise.all([
         adminApi.getStats(),
         adminApi.listBanks(),
         adminApi.listProducts({ category: prodFilterCat, q: prodSearch }),
         adminApi.listVariants(),
         adminApi.listOrders(),
+        adminApi.listStorage(storageFolder).catch(() => ({
+          configured: false,
+          bucket: 'mrseed-media',
+          items: [] as StorageItem[],
+        })),
       ]);
       setStats(st);
       setBanks(bks);
       setProducts(prods);
       setVariants(vars);
       setOrders(ords);
+      setStorageConfigured(stor.configured);
+      setStorageBucket(stor.bucket);
+      setStorageItems(stor.items || []);
     } catch (err) {
       if (!getToken()) setAuthed(false);
       else showToast(err instanceof Error ? err.message : 'Error cargando datos');
     }
-  }, [prodFilterCat, prodSearch]);
+  }, [prodFilterCat, prodSearch, storageFolder]);
 
   useEffect(() => {
     if (authed) void loadAll();
@@ -200,6 +216,7 @@ export default function App() {
             { id: 'products' as Tab, label: 'Productos & Fichas', icon: 'psychiatry' },
             { id: 'inventory' as Tab, label: 'Stock & Precios', icon: 'inventory_2' },
             { id: 'orders' as Tab, label: 'Pedidos', icon: 'receipt_long' },
+            { id: 'storage' as Tab, label: 'Storage', icon: 'perm_media' },
           ].map((item) => (
             <button
               key={item.id}
@@ -257,7 +274,28 @@ export default function App() {
                   Estado en tiempo real del catálogo MrSeed y pedidos recibidos.
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={seeding}
+                  onClick={async () => {
+                    setSeeding(true);
+                    try {
+                      const res = await adminApi.seedCatalog();
+                      showToast(
+                        `Catálogo AR listo (+${res.added.banks} bancos, +${res.added.products} productos, +${res.added.variants} variantes)`
+                      );
+                      void loadAll();
+                    } catch (err) {
+                      showToast(err instanceof Error ? err.message : 'Error poblando catálogo');
+                    } finally {
+                      setSeeding(false);
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded border border-primary/30 bg-secondary-container text-on-secondary-container text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+                >
+                  {seeding ? 'Cargando...' : 'Poblar Catálogo AR'}
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -819,6 +857,180 @@ export default function App() {
                 </article>
               ))}
             </div>
+          </>
+        )}
+
+        {/* STORAGE (SUPABASE STORAGE) */}
+        {tab === 'storage' && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h1 className="font-headline text-2xl font-bold">Supabase Storage (Imágenes)</h1>
+                <p className="text-sm text-on-surface-muted">
+                  Bucket público: <code>{storageBucket}</code> · Formatos: .jpg, .png, .webp, .gif, .avif
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Carpeta de destino para subir"
+                  value={uploadFolder}
+                  onChange={(e) => setUploadFolder(e.target.value as 'products' | 'banks')}
+                  className="rounded border border-outline-subtle bg-surface-card px-3 py-2 text-sm"
+                >
+                  <option value="products">Carpeta: products/</option>
+                  <option value="banks">Carpeta: banks/</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={uploadingFile || !storageConfigured}
+                  onClick={() => storageFileRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    cloud_upload
+                  </span>
+                  {uploadingFile ? 'Subiendo...' : 'Subir imagen'}
+                </button>
+                <input
+                  ref={storageFileRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.gif,.avif,image/*"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setUploadingFile(true);
+                    try {
+                      await adminApi.uploadStorage(file, uploadFolder);
+                      showToast(`Imagen "${file.name}" subida a Supabase Storage`);
+                      void loadAll();
+                    } catch (err) {
+                      showToast(err instanceof Error ? err.message : 'Error subiendo imagen');
+                    } finally {
+                      setUploadingFile(false);
+                      if (storageFileRef.current) storageFileRef.current.value = '';
+                    }
+                  }}
+                  className="hidden"
+                />
+              </div>
+            </div>
+
+            {!storageConfigured ? (
+              <div className="bg-surface-card rounded-lg border border-tertiary/40 p-6 flex flex-col gap-2">
+                <h2 className="font-headline text-base font-bold text-on-surface">
+                  Configurá Supabase Storage en Render para activar subidas
+                </h2>
+                <p className="text-sm text-on-surface-muted">
+                  En <strong>Render → mrseed-api → Environment</strong> agregá estas variables desde
+                  tu proyecto de Supabase (<strong>Project Settings → API</strong>):
+                </p>
+                <ul className="text-xs font-mono bg-surface-sage rounded p-3 flex flex-col gap-1">
+                  <li>SUPABASE_URL=https://tu-proyecto.supabase.co</li>
+                  <li>SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi...</li>
+                  <li>SUPABASE_STORAGE_BUCKET=mrseed-media</li>
+                </ul>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { id: 'all' as const, label: 'Todas' },
+                    { id: 'products' as const, label: 'Productos' },
+                    { id: 'banks' as const, label: 'Bancos' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setStorageFolder(f.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                        storageFolder === f.id
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-card border border-outline-subtle text-on-surface hover:bg-surface-sage'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                  <span className="ml-auto text-xs text-on-surface-muted tabular-nums">
+                    {storageItems.length} archivos
+                  </span>
+                </div>
+
+                {storageItems.length === 0 ? (
+                  <div className="bg-surface-card rounded-lg border border-outline-subtle p-12 text-center">
+                    <span className="material-symbols-outlined text-[40px] text-outline mb-2" aria-hidden="true">
+                      add_photo_alternate
+                    </span>
+                    <p className="font-headline text-base font-bold text-on-surface mb-1">
+                      Todavía no hay imágenes en Storage
+                    </p>
+                    <p className="text-sm text-on-surface-muted mb-4">
+                      Subí fotos de genéticas, blísters, sustratos o logos de bancos para usarlos en el catálogo.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => storageFileRef.current?.click()}
+                      className="px-4 py-2 rounded bg-primary text-on-primary text-sm font-semibold"
+                    >
+                      Subir primera imagen
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {storageItems.map((item) => (
+                      <article
+                        key={item.path}
+                        className="bg-surface-card rounded-lg border border-outline-subtle overflow-hidden shadow-botanical flex flex-col"
+                      >
+                        <img
+                          src={item.url}
+                          alt={item.name}
+                          loading="lazy"
+                          className="w-full h-40 object-cover bg-surface-sage"
+                        />
+                        <div className="p-3 flex flex-col gap-2 flex-1">
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-on-surface truncate" title={item.name}>
+                              {item.name}
+                            </p>
+                            <p className="text-[11px] text-on-surface-muted truncate">
+                              {item.path} · {Math.max(1, Math.round(item.size / 1024))} KB
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 mt-auto pt-2 border-t border-outline-subtle">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard.writeText(item.url);
+                                showToast('URL copiada al portapapeles');
+                              }}
+                              className="flex-1 py-1.5 rounded bg-surface-sage hover:bg-primary-container text-primary text-xs font-semibold"
+                            >
+                              Copiar URL
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!confirm(`¿Eliminar "${item.name}" de Supabase Storage?`)) return;
+                                await adminApi.deleteStorage(item.path);
+                                showToast('Imagen eliminada');
+                                void loadAll();
+                              }}
+                              aria-label={`Eliminar ${item.name}`}
+                              className="p-1.5 rounded text-error hover:bg-error/10"
+                            >
+                              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                                delete
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </>
         )}
       </main>

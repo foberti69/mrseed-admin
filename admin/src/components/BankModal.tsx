@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Bank } from '../types';
+import { ImageField } from './ImageField';
 
 interface BankModalProps {
   open: boolean;
@@ -16,6 +17,7 @@ export function BankModal({ open, bank, onClose, onSave }: BankModalProps) {
   const [country, setCountry] = useState('Argentina');
   const [tagline, setTagline] = useState('');
   const [description, setDescription] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
   const [inaseRegistered, setInaseRegistered] = useState(true);
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -29,6 +31,7 @@ export function BankModal({ open, bank, onClose, onSave }: BankModalProps) {
       setCountry(bank.country);
       setTagline(bank.tagline);
       setDescription(bank.description);
+      setLogoUrl(bank.logo_url || '');
       setInaseRegistered(bank.inase_registered);
       setIsActive(bank.is_active);
     } else {
@@ -38,6 +41,7 @@ export function BankModal({ open, bank, onClose, onSave }: BankModalProps) {
       setCountry('Argentina');
       setTagline('');
       setDescription('');
+      setLogoUrl('');
       setInaseRegistered(true);
       setIsActive(true);
     }
@@ -97,7 +101,7 @@ export function BankModal({ open, bank, onClose, onSave }: BankModalProps) {
           description,
           inase_registered: inaseRegistered,
           is_active: isActive,
-          logo_url: bank?.logo_url || '',
+          logo_url: logoUrl,
         },
         bank?.id
       );
@@ -226,6 +230,14 @@ export function BankModal({ open, bank, onClose, onSave }: BankModalProps) {
             className="w-full rounded border border-outline-subtle bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
+
+        <ImageField
+          id="bk-logo"
+          label="Logo del Banco (.jpg, .png, .webp)"
+          folder="banks"
+          value={logoUrl}
+          onChange={setLogoUrl}
+        />
 
         <div className="flex flex-wrap gap-6 pt-1">
           <label className="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">

@@ -122,3 +122,18 @@ export interface Order {
   created_at: string;
   items: OrderItem[];
 }
+
+export interface StorageItem {
+  name: string;
+  path: string;
+  url: string;
+  size: number;
+  mime_type: string;
+  updated_at: string;
+}
+
+export interface StorageListResponse {
+  configured: boolean;
+  bucket: string;
+  items: StorageItem[];
+}

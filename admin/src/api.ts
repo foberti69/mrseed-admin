@@ -1,4 +1,12 @@
-import type { AdminStats, Bank, LowStockVariant, Order, Product } from './types';
+import type {
+  AdminStats,
+  Bank,
+  LowStockVariant,
+  Order,
+  Product,
+  StorageItem,
+  StorageListResponse,
+} from './types';
 
 const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 const API_BASE = rawApiUrl
@@ -92,6 +100,48 @@ export const adminApi = {
     req<{ status: string }>(`/api/admin/orders/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    }),
+
+  seedCatalog: () =>
+    req<{ status: string; added: { banks: number; products: number; variants: number } }>(
+      '/api/admin/seed',
+      { method: 'POST' }
+    ),
+
+  listStorage: (folder = 'all') =>
+    req<StorageListResponse>(`/api/admin/storage?folder=${encodeURIComponent(folder)}`),
+
+  uploadStorage: async (file: File, folder: 'products' | 'banks' = 'products'): Promise<StorageItem> => {
+    const token = getToken();
+    const form = new FormData();
+    form.append('file', file);
+    form.append('folder', folder);
+
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}/api/admin/storage/upload`, {
+        method: 'POST',
+        headers: token ? { 'X-Admin-Token': token } : {},
+        body: form,
+      });
+    } catch {
+      throw new Error(`No se pudo conectar con la API (${API_BASE || 'mismo dominio'}).`);
+    }
+    if (res.status === 401) {
+      setToken('');
+      throw new Error('Sesión expirada. Iniciá sesión nuevamente.');
+    }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error || `Error ${res.status}`);
+    }
+    return res.json() as Promise<StorageItem>;
+  },
+
+  deleteStorage: (path: string) =>
+    req<{ status: string }>('/api/admin/storage', {
+      method: 'DELETE',
+      body: JSON.stringify({ path }),
     }),
 };
 
